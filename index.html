@@ -92,11 +92,13 @@ main{flex:1;position:relative;overflow:hidden}
 .trip .pin{width:14px;height:14px}
 .trip b{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .trip .ed{grid-row:1/3;grid-column:3;background:var(--pan);font-size:14px}
-.modes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;background:var(--pan);border-radius:16px;padding:5px;margin-top:12px}
+.modes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;background:var(--pan);border-radius:16px;padding:5px;margin-top:12px}
 .modes button{border-radius:12px;min-height:58px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;font-size:15px;line-height:1.15}
 .modes button small{font-weight:500;font-size:12.5px;color:var(--mut)}
 .modes button[aria-pressed=true]{background:var(--card);box-shadow:0 2px 8px rgba(0,0,0,.12);color:var(--acc)}
-.modes span{display:flex;align-items:center;gap:6px}
+.modes span{display:flex;align-items:center;gap:5px;text-align:center;font-size:14px}
+.modes .mk{font:800 10.5px "Inter Tight",sans-serif;font-style:normal;color:#fff;background:var(--mc);border-radius:5px;padding:2px 4px;flex:none}
+.modes button[aria-pressed=true]{color:var(--mc,var(--acc))}
 .sorts{display:flex;gap:6px;overflow-x:auto;padding:12px 0 2px;scrollbar-width:none}
 .sorts button{flex:none;min-height:36px;border-radius:99px;border:1.5px solid var(--line);font-size:14px;padding:0 12px;white-space:nowrap}
 .sorts button[aria-pressed=true]{background:var(--top);border-color:var(--top);color:#fff}
@@ -771,6 +773,8 @@ function route(oAcc,dAcc,p){
 
 
 
+
+
 /* ---------- INTERFAZ ---------- */
 const $=id=>document.getElementById(id);
 const soles=v=>"S/ "+v.toFixed(2);
@@ -779,7 +783,7 @@ const fmtT=m=>m>=60?Math.floor(m/60)+" h "+(m%60)+" min":m+" min";
 const short=s=>String(s).split(" — ")[0];
 const ico=(n,c="i")=>`<svg class="${c}"><use href="#i-${n}"/></svg>`;
 function toast(m){const t=$("toast");t.textContent=m;t.classList.add("on");clearTimeout(toast.t);toast.t=setTimeout(()=>t.classList.remove("on"),2400)}
-const S={mode:"bus",sort:0,open:-1,act:"o",bus:null,opts:{bus:[],linea:[]}};
+const S={mode:"bus",sort:0,open:-1,act:"o",bus:null,opts:{bus:[],tren:[],metro:[]}};
 
 /* ---------- recorridos de bus (OpenStreetMap) ---------- */
 const RB=(window.RB||[]).map(r=>{const a=r.p,p=[];let la=0,lo=0;for(let i=0;i<a.length;i+=2){la+=a[i];lo+=a[i+1];p.push([la/1e5,lo/1e5])}
@@ -810,7 +814,10 @@ function busSVG(code,col){const win=[0,1,2,3,4].map(i=>`<rect x="${20+i*26}" y="
 const busFoto=r=>fotoDe(busCode(r),busName(r)+" "+(r.op||""));
 
 /* ---------- opciones de tren y Metropolitano ---------- */
-function lineOpts(a,b){const rs=[0,1,2,3].map(p=>route(a.acc,b.acc,p)).filter(Boolean);const sig=r=>r.legs.map(g=>g.line+g.stops[0]+g.stops.at(-1)).join("/");const u=[];
+const MODES=[["bus","Bus","bus"],["tren","Tren","train"],["metro","Metropolitano","bus"]];
+const MID={tren:"L1",metro:"MET"};
+const accOf=(o,id)=>{const a=o.acc.filter(x=>x[0].startsWith(id+":"));return a.length?a:pointOpt(ptOf(o),"").acc.filter(x=>x[0].startsWith(id+":"))};
+function lineOpts(a,b,id){const rs=[0,1,2,3].map(p=>route(accOf(a,id),accOf(b,id),p)).filter(r=>r&&r.legs.every(g=>g.line===id));const sig=r=>r.legs.map(g=>g.line+g.stops[0]+g.stops.at(-1)).join("/");const u=[];
  rs.forEach(r=>{if(r.legs.length&&!u.some(x=>sig(x)===sig(r)))u.push({type:"linea",...r})});return u}
 
 /* ---------- puntos origen / destino ---------- */
@@ -829,22 +836,22 @@ function resolve(w){const v=$(w).value.trim();if(!v)return;if(P[w]&&P[w].label==
 
 /* ---------- cálculo ---------- */
 function update(){const ok=P.o&&P.d;
- if(ok){S.opts.bus=busSearch(P.o.pt,P.d.pt);S.opts.linea=lineOpts(P.o.opt,P.d.opt);S.open=-1;S.bus=null;
-  if(!S.opts[S.mode].length&&S.opts[S.mode==="bus"?"linea":"bus"].length)S.mode=S.mode==="bus"?"linea":"bus";
+ if(ok){S.opts.bus=busSearch(P.o.pt,P.d.pt);S.opts.tren=lineOpts(P.o.opt,P.d.opt,"L1");S.opts.metro=lineOpts(P.o.opt,P.d.opt,"MET");S.open=-1;S.bus=null;
+  if(!S.opts[S.mode].length){const m=MODES.find(m=>S.opts[m[0]].length);if(m)S.mode=m[0]}
   sortOpts();if(S.opts[S.mode].length)S.open=0;saveLast()}
- const n=ok?S.opts.bus.length+S.opts.linea.length:0;$("nopt").hidden=!n;$("nopt").textContent=n;
+ const n=ok?S.opts.bus.length+S.opts.tren.length+S.opts.metro.length:0;$("nopt").hidden=!n;$("nopt").textContent=n;
  $("sub").textContent=ok?short(P.o.label)+" → "+short(P.d.label):"Marca en el mapa a dónde vas";
  hint();renderRuta();bottom();drawMap(true)}
-function sortOpts(){const k=[x=>x.time,x=>x.walk*3+x.time*.3,x=>x.fare*20+x.time][S.sort];["bus","linea"].forEach(m=>S.opts[m].sort((a,b)=>k(a)-k(b)))}
+function sortOpts(){const k=[x=>x.time,x=>x.walk*3+x.time*.3,x=>x.fare*20+x.time][S.sort];["bus","tren","metro"].forEach(m=>S.opts[m].sort((a,b)=>k(a)-k(b)))}
 const cur=()=>S.open>=0?S.opts[S.mode][S.open]:null;
 
 /* ---------- panel inferior del mapa ---------- */
 function bottom(){const b=$("pbot");
  if(!(P.o&&P.d)){b.innerHTML="";return}
- const x=cur(),nb=S.opts.bus.length,nl=S.opts.linea.length;
- if(!nb&&!nl){b.innerHTML=`<div class="card"><b>No encontré bus ni línea directa.</b><p class="small" style="margin:4px 0 0">Mueve el origen o el destino a una avenida principal.</p></div>`;return}
- b.innerHTML=`<div class="card">${x?`<div style="display:flex;justify-content:space-between;gap:10px;align-items:center"><div style="min-width:0"><div class="small">${S.mode==="bus"?"Bus":"Tren y Metropolitano"} · opción ${S.open+1} de ${S.opts[S.mode].length}</div><div style="font-weight:700">${optTitle(x)}</div></div><b style="font:800 24px 'Inter Tight';white-space:nowrap">${fmtT(x.time)}</b></div>`:""}
-  <a class="go" href="#ruta" style="margin-top:${x?10:0}px">Ver ${nb+nl} opciones: ${nb} en bus · ${nl} en tren ${ico("arrow")}</a></div>`}
+ const x=cur(),nb=S.opts.bus.length,nt=S.opts.tren.length,nm2=S.opts.metro.length;
+ if(!nb&&!nt&&!nm2){b.innerHTML=`<div class="card"><b>No encontré bus ni línea directa.</b><p class="small" style="margin:4px 0 0">Mueve el origen o el destino a una avenida principal.</p></div>`;return}
+ b.innerHTML=`<div class="card">${x?`<div style="display:flex;justify-content:space-between;gap:10px;align-items:center"><div style="min-width:0"><div class="small">${MODES.find(m=>m[0]===S.mode)[1]} · opción ${S.open+1} de ${S.opts[S.mode].length}</div><div style="font-weight:700">${optTitle(x)}</div></div><b style="font:800 24px 'Inter Tight';white-space:nowrap">${fmtT(x.time)}</b></div>`:""}
+  <a class="go" href="#ruta" style="margin-top:${x?10:0}px">Ver opciones: ${nb} bus · ${nt} tren · ${nm2} Metropolitano ${ico("arrow")}</a></div>`}
 
 /* ---------- pestaña Ruta ---------- */
 function optTitle(x){return x.type==="bus"?`<span class="code">${esc(busCode(x.r))}</span>${esc(busName(x.r))}`:x.legs.map(g=>`<span class="lp" style="background:${L[g.line].c}">${esc(L[g.line].name)}</span>`).join("›")}
@@ -871,27 +878,24 @@ function bodyBus(x){const r=x.r,f=busFoto(r),a=r.p[x.i],b=r.p[x.j],sn=where(r,x.
  </ol>
  <div class="acts"><a class="pri" href="#mapa">${ico("map")}Ver en el mapa</a><a href="https://www.google.com/maps/dir/?api=1&destination=${a[0]},${a[1]}&travelmode=walking" target="_blank" rel="noopener">${ico("walk")}Ir al paradero</a><button type="button" data-share>${ico("share")}Compartir</button><button type="button" data-inv>${ico("swap")}Regreso</button></div>
  <p class="msg">Recorrido según OpenStreetMap${/^[A-Z]{1,3}-/.test(busCode(r))?"; el código "+esc(busCode(r))+" es el antiguo de la ATU y puede haber cambiado":""}. Confirma en el paradero.</p>`}
+function far(pt,g,end){const st=end?g.stops.at(-1):g.stops[0],d=km(pt,CO.get(g.line+":"+st));if(d<=2)return"";return`Está a ${d.toFixed(1)} km: ${end?"desde la estación toma":"toma"} una combi, bus o mototaxi (unos ${Math.max(5,Math.round(d*4))} min)${end?" hasta tu destino":""}.`}
 function bodyLinea(x){const st=[];
- st.push(`<li class="st walk"><div class="dot">${ico("walk")}</div><div><h3>Ve a la estación ${esc(x.legs[0].stops[0])}</h3><p class="small">${x.walkStart?"Unos "+x.walkStart+" min a pie":"Ya estás en la estación"}</p></div></li>`);
+ st.push(`<li class="st walk"><div class="dot">${ico("walk")}</div><div><h3>Ve a la estación ${esc(x.legs[0].stops[0])}</h3><p class="small">${far(P.o.pt,x.legs[0],0)||(x.walkStart?"Unos "+x.walkStart+" min a pie":"Ya estás en la estación")}</p></div></li>`);
  x.legs.forEach((g,i)=>{const l=L[g.line],mid=g.stops.slice(1,-1);
   if(i){const xn=XNOTE.get(x.legs[i-1].line+":"+x.legs[i-1].stops.at(-1)+"|"+g.line+":"+g.stops[0]);st.push(`<li class="st walk"><div class="dot">${ico("chg")}</div><div><h3>Cambia a ${esc(l.name)}</h3><p class="small">${esc(xn||"Camina a la estación")} hasta ${esc(g.stops[0])}.</p></div></li>`)}
   st.push(`<li class="st" style="--c:${l.c}"><div class="dot">${g.line==="MET"?"M":"L1"}</div><div><h3>Sube a ${esc(l.name)} en ${esc(g.stops[0])}</h3><span class="board">Dirección ${esc(g.toward)}</span><p>Bájate en <b>${esc(g.stops.at(-1))}</b> · ${g.stops.length-1} parada${g.stops.length>2?"s":""} · ~${Math.round(g.min)} min</p><p class="small">${soles(l.fare)} con ${esc(l.card)} · pasa cada ~${l.wait} min · ${l.h[0]}:00–${l.h[1]}:00 · ${esc(l.acc)}</p>${mid.length?`<details class="ps"><summary>Ver ${mid.length} parada${mid.length>1?"s":""} intermedia${mid.length>1?"s":""}</summary><div class="stops">${mid.map(s=>`<span>${esc(s)}</span>`).join("")}</div></details>`:""}</div></li>`)});
- st.push(`<li class="st walk"><div class="dot">${ico("flag")}</div><div><h3>Llegas a ${esc(short(P.d.label))}</h3><p class="small">${x.walkEnd?"Camina unos "+x.walkEnd+" min desde "+esc(x.legs.at(-1).stops.at(-1)):"Llegaste"}</p></div></li>`);
+ st.push(`<li class="st walk"><div class="dot">${ico("flag")}</div><div><h3>Llegas a ${esc(short(P.d.label))}</h3><p class="small">${far(P.d.pt,x.legs.at(-1),1)||(x.walkEnd?"Camina unos "+x.walkEnd+" min desde "+esc(x.legs.at(-1).stops.at(-1)):"Llegaste")}</p></div></li>`);
  return`<ol class="steps">${st.join("")}</ol><div class="acts"><a class="pri" href="#mapa">${ico("map")}Ver en el mapa</a><button type="button" data-share>${ico("share")}Compartir</button><button type="button" data-inv style="grid-column:1/-1">${ico("swap")}Ruta de regreso</button></div>`}
 function renderRuta(){const R=$("rt");
  if(!(P.o&&P.d)){R.innerHTML=`<div class="card empty"><h2>Primero marca tu viaje</h2><p>En el mapa toca dónde estás y a dónde vas. Luego aquí verás qué bus o qué línea tomar.</p><a class="go" href="#mapa">${ico("map")}Ir al mapa</a></div>`;return}
- const nb=S.opts.bus.length,nl=S.opts.linea.length,list=S.opts[S.mode];
- const fb=S.opts.bus[0],fl=S.opts.linea[0];
+ const list=S.opts[S.mode],alt=MODES.find(m=>m[0]!==S.mode&&S.opts[m[0]].length);
  R.innerHTML=`<div class="card"><div class="trip"><span class="pin o"></span><b>${esc(short(P.o.label))}</b><button type="button" class="ed" data-edit>Cambiar</button><span class="pin d"></span><b>${esc(short(P.d.label))}</b></div>
   <details class="more"><summary>Hora de salida: ${esc($("h")?.value||"ahora")}</summary><div class="row"><div><label class="l" for="h">Hora</label><input id="h" type="time"></div><div><label class="l" for="dia">Día</label><select id="dia"><option value="lv">Lunes a viernes</option><option value="s">Sábado</option><option value="d">Domingo / feriado</option></select></div></div></details></div>
-  <div class="modes" role="tablist" aria-label="Tipo de transporte">
-   <button type="button" role="tab" data-mode="bus" aria-pressed="${S.mode==="bus"}"><span>${ico("bus")}Bus</span><small>${nb?nb+(nb>1?" opciones":" opción")+(fb?" · desde "+fmtT(fb.time):""):"sin bus directo"}</small></button>
-   <button type="button" role="tab" data-mode="linea" aria-pressed="${S.mode==="linea"}"><span>${ico("train")}Tren y Metropolitano</span><small>${nl?nl+(nl>1?" opciones":" opción")+(fl?" · desde "+fmtT(fl.time):""):"sin conexión"}</small></button>
-  </div>
+  <div class="modes" role="tablist" aria-label="Tipo de transporte">${MODES.map(([k,t,ic])=>{const o=S.opts[k],f=o[0];return`<button type="button" role="tab" data-mode="${k}" aria-pressed="${S.mode===k}"${k!=="bus"?` style="--mc:${L[MID[k]].c}"`:""}><span>${k==="bus"?ico("bus"):`<i class="mk">${k==="tren"?"L1":"M"}</i>`}${t}</span><small>${o.length?(f?fmtT(f.time):"")+" · "+o.length+(o.length>1?" opc.":" opc."):"no conviene"}</small></button>`}).join("")}</div>
   <div class="sorts">${["Más rápido","Caminar menos","Más barato"].map((s,i)=>`<button type="button" data-sort="${i}" aria-pressed="${S.sort===i}">${s}</button>`).join("")}</div>
   ${list.length?list.slice(0,8).map((x,i)=>`<article class="card opt${i===S.open?" on":""}"><button type="button" class="oh" data-open="${i}" aria-expanded="${i===S.open}">${head(x,i)}</button><div class="ob" ${i===S.open?"":"hidden"}>${i===S.open?warnHora(x)+(x.type==="bus"?bodyBus(x):bodyLinea(x)):""}</div></article>`).join("")
-   :`<div class="card empty mt"><h2>${S.mode==="bus"?"No hay bus directo":"Sin conexión en tren"}</h2><p>${S.mode==="bus"?"Ningún recorrido registrado pasa a menos de 800 m de tus dos puntos. Mira la opción en tren y Metropolitano, o mueve los puntos a una avenida principal.":"Tus puntos están lejos de la Línea 1 y del Metropolitano. Mira las opciones en bus."}</p><button type="button" class="go" data-mode="${S.mode==="bus"?"linea":"bus"}">Ver ${S.mode==="bus"?"tren y Metropolitano":"buses"}</button></div>`}
-  <p class="msg">Tiempos y pasajes estimados. ${S.mode==="bus"?"Buses que pasan a menos de 800 m de tu origen y de tu destino.":"Solo Línea 1 y Metropolitano en operación."}</p>`;
+   :`<div class="card empty mt"><h2>${S.mode==="bus"?"No hay bus directo":S.mode==="tren"?"El tren no te conviene":"El Metropolitano no te conviene"}</h2><p>${S.mode==="bus"?"Ningún recorrido registrado pasa a menos de 800 m de tus dos puntos. Prueba el tren o el Metropolitano, o mueve los puntos a una avenida principal.":"Tu origen o tu destino está lejos de "+(S.mode==="tren"?"la Línea 1":"el Metropolitano")+"."}</p>${alt?`<button type="button" class="go" data-mode="${alt[0]}">Ver ${alt[1]}</button>`:""}</div>`}
+  <p class="msg">Tiempos y pasajes estimados. ${S.mode==="bus"?"Buses que pasan a menos de 800 m de tu origen y de tu destino.":S.mode==="tren"?"Línea 1: Villa El Salvador – Bayóvar, de 6:00 a 22:00.":"Metropolitano: Naranjal – Matellini y ramal Centro, de 5:00 a 23:00."}</p>`;
  const now=new Date();$("h").value=S.h||String(now.getHours()).padStart(2,"0")+":"+String(now.getMinutes()).padStart(2,"0");$("dia").value=S.dia||(now.getDay()===0?"d":now.getDay()===6?"s":"lv");
  revGeo()}
 /* nombre de la calle del paradero (OpenStreetMap), si hay conexión */
