@@ -8,263 +8,223 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@600;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
-/* VOICE everyday phone app for riders: plain words, one task per screen
-   IDEA a transit wayfinding app: green bar, line colours, bottom tabs, a "toma esto" card
-   PICTURE the itinerary as a vertical line of stops in each line's colour; full-screen map with route sheet; drawn buses with their route sign
-   COLOUR deep transit green #00463c bar, light grey-green ground, white cards, line colours, coral #ff6f59 for origin and warnings
+/* VOICE everyday phone app for riders: one task per screen, plain words
+   IDEA a transit wayfinding app: mark two points on the map, then compare bus vs train like a departures board
+   PICTURE the live map with your two pins and the chosen bus or line drawn; option cards with the real bus photo and a "toma aquí" stop
+   COLOUR deep transit green #00463c, light grey-green ground, white cards, coral #ff6f59 origin, line colours, amber bus accent #f29400
    TYPE Inter Tight 700 display + Inter text
-   LAYOUT a phone-width app (max 480px) centred on a green field on desktop; content scrolls between top bar and bottom tabs */
-:root{color-scheme:light dark;--bg:light-dark(#eef3f0,#09120f);--card:light-dark(#ffffff,#13201c);--ink:light-dark(#13201c,#e8f0ec);--mut:light-dark(#566660,#9fb2aa);--line:light-dark(#dbe4e0,#24332e);--pan:light-dark(#f2f6f4,#1a2a25);--top:#00463c;--acc:light-dark(#00463c,#bfe8a0);--lime:#e6f5c8;--warn:#ff6f59;--focus:#7cc4ff}
+   LAYOUT phone-width app (max 480px) centred on green on desktop; full-screen map with floating cards; bottom tabs Mapa · Ruta · Consejos */
+:root{color-scheme:light dark;--bg:light-dark(#eef3f0,#09120f);--card:light-dark(#ffffff,#13201c);--ink:light-dark(#13201c,#e8f0ec);--mut:light-dark(#566660,#9fb2aa);--line:light-dark(#dbe4e0,#24332e);--pan:light-dark(#f2f6f4,#1a2a25);--top:#00463c;--acc:light-dark(#00463c,#bfe8a0);--lime:#e6f5c8;--warn:#ff6f59;--bus:#e08600;--focus:#7cc4ff}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 html,body{height:100%}
 body{margin:0;background:#00352d;color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow:hidden}
 body.big{font-size:19px}
-h1,h2,h3{font-family:"Inter Tight",Inter,sans-serif;letter-spacing:-.02em;line-height:1.1;margin:0}
+h1,h2,h3{font-family:"Inter Tight",Inter,sans-serif;letter-spacing:-.02em;line-height:1.12;margin:0}
 a{color:inherit}
 button{font:inherit;font-weight:600;min-height:44px;border-radius:12px;border:0;cursor:pointer;padding:0 16px;color:inherit;background:none}
-input,select{width:100%;font:inherit;font-size:16px;min-height:46px;padding:8px 12px;border-radius:12px;border:1.5px solid var(--line);background:var(--card);color:inherit}
+button:disabled{opacity:.45;cursor:default}
+input,select{width:100%;font:inherit;font-size:16px;min-height:44px;padding:8px 12px;border-radius:12px;border:1.5px solid var(--line);background:var(--card);color:inherit}
 input:focus-visible,select:focus-visible,button:focus-visible,a:focus-visible,summary:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
+svg.i{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2.1;stroke-linecap:round;stroke-linejoin:round;flex:none}
 .app{height:100%;max-width:480px;margin:0 auto;display:flex;flex-direction:column;background:var(--bg);position:relative;overflow:hidden}
 @media(min-width:600px){body{padding:18px 0}.app{height:calc(100% - 36px);border-radius:30px;box-shadow:0 24px 70px rgba(0,0,0,.4)}}
-.bar{background:var(--top);color:#fff;padding:12px 16px 14px;padding-top:max(12px,env(safe-area-inset-top));display:flex;align-items:center;gap:12px}
-.logo{width:38px;height:38px;border-radius:11px;background:var(--lime);display:grid;place-items:center;flex:none}
-.bar h1{font-size:22px}
+.bar{background:var(--top);color:#fff;padding:10px 14px 12px;padding-top:max(10px,env(safe-area-inset-top));display:flex;align-items:center;gap:12px}
+.logo{width:36px;height:36px;border-radius:11px;background:var(--lime);display:grid;place-items:center;flex:none}
+.bar h1{font-size:21px}
 .bar p{margin:0;font-size:13px;color:#bfe0d6}
 .bar .tt{flex:1}
 .bar button{background:rgba(255,255,255,.12);min-width:44px;padding:0 10px;font-family:"Inter Tight";font-size:17px}
-main{flex:1;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
-.view{padding:14px 14px 24px}
+main{flex:1;position:relative;overflow:hidden}
+.view{position:absolute;inset:0;overflow-y:auto;overscroll-behavior:contain;padding:14px 14px 28px}
 .view[hidden]{display:none}
-.tabs{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));background:var(--card);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
-.tabs a{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-height:60px;font-size:13px;font-weight:600;text-decoration:none;color:var(--mut)}
-.tabs svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));background:var(--card);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
+.tabs a{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-height:62px;font-size:13px;font-weight:700;text-decoration:none;color:var(--mut);position:relative}
+.tabs a svg{width:24px;height:24px}
 .tabs a[aria-current=page]{color:var(--acc)}
-.tabs a[aria-current=page] svg{background:color-mix(in srgb,var(--acc) 14%,transparent);border-radius:99px;width:52px;padding:0 13px}
+.tabs a[aria-current=page] svg{background:color-mix(in srgb,var(--acc) 14%,transparent);border-radius:99px;width:56px;padding:0 15px}
+.tabs .n{position:absolute;top:7px;left:calc(50% + 14px);background:var(--warn);color:#fff;border-radius:99px;font-size:11px;min-width:18px;height:18px;display:grid;place-items:center;padding:0 5px}
+.tabs .n[hidden],.hint[hidden]{display:none}
 .card{background:var(--card);border-radius:18px;padding:14px;box-shadow:0 1px 2px rgba(0,40,30,.06),0 8px 24px rgba(0,40,30,.07)}
-.card+.card,.card+section,.mt{margin-top:12px}
+.mt{margin-top:12px}
 .sec{font-size:15px;font-weight:700;margin:18px 4px 8px;font-family:"Inter Tight"}
-.fields{display:grid;grid-template-columns:22px minmax(0,1fr) 46px;gap:8px 8px;align-items:center}
-.pin{width:14px;height:14px;border-radius:50%;justify-self:center}
-.pin.o{background:var(--warn);box-shadow:0 0 0 4px color-mix(in srgb,var(--warn) 25%,transparent)}
-.pin.d{background:var(--top);box-shadow:0 0 0 4px color-mix(in srgb,var(--top) 25%,transparent)}
-:root[data-theme=dark] .pin.d{background:var(--lime)}
-.dots{grid-column:1;justify-self:center;width:2px;height:14px;background:repeating-linear-gradient(var(--mut) 0 3px,transparent 3px 6px);margin:-6px 0}
-.fields input{border:0;background:var(--pan);font-weight:500}
-.swap{grid-row:1/4;grid-column:3;width:46px;padding:0;background:var(--pan);font-size:20px}
-.chips{display:flex;gap:8px;overflow-x:auto;padding:12px 0 2px;scrollbar-width:none}
-.chips button{flex:none;min-height:40px;border-radius:99px;background:var(--pan);font-size:14px;padding:0 14px;display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
-.chips svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.small{font-size:14px;color:var(--mut)}
 .msg{font-size:14px;color:var(--mut);margin:8px 2px 0}
-details.more summary{list-style:none;cursor:pointer;font-size:14px;font-weight:600;color:var(--mut);padding:10px 2px 2px;display:flex;justify-content:space-between}
-details.more summary::-webkit-details-marker{display:none}
-details.more summary:after{content:"▾"}
-details.more[open] summary:after{content:"▴"}
-.row{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px;margin-top:8px}
-label.l{display:block;font-size:13px;font-weight:600;color:var(--mut);margin:0 0 4px 2px}
-.prefs{display:flex;gap:6px;overflow-x:auto;padding:10px 0 2px;scrollbar-width:none}
-.prefs label{flex:none}
-.prefs input{position:absolute;opacity:0;width:1px;height:1px;min-height:0}
-.prefs span{display:inline-flex;align-items:center;min-height:38px;padding:0 12px;border-radius:99px;border:1.5px solid var(--line);cursor:pointer;font-size:14px;font-weight:600;white-space:nowrap}
-.prefs input:checked+span{background:var(--top);border-color:var(--top);color:#fff}
-.prefs input:focus-visible+span{outline:3px solid var(--focus)}
-.go{background:var(--top);color:#fff;width:100%;margin-top:12px;font-size:17px;min-height:52px;border-radius:14px}
-.go:active{transform:scale(.99)}
-.rec{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;padding-bottom:2px}
-.rec button{flex:none;background:var(--card);border:1px solid var(--line);border-radius:12px;min-height:40px;font-size:14px;font-weight:500;padding:0 12px;white-space:nowrap}
-.opts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
-.opt{background:var(--card);text-align:left;padding:10px;border:2px solid transparent;border-radius:14px;min-height:76px;box-shadow:0 1px 2px rgba(0,40,30,.08)}
-.opt[aria-pressed=true]{border-color:var(--acc)}
-.opt b{display:block;font-size:21px;font-family:"Inter Tight";white-space:nowrap}
-.opt small{display:block;color:var(--mut);font-weight:500;font-size:13px;line-height:1.25}
-.hero{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
-.hero b{font:800 34px/1 "Inter Tight";white-space:nowrap}
-.legs{display:flex;flex-wrap:wrap;align-items:center;gap:4px;margin-top:8px;font-size:13px;color:var(--mut)}
-.lp{display:inline-flex;align-items:center;gap:4px;color:#fff;font-weight:700;border-radius:8px;padding:3px 8px;white-space:nowrap}
-.figs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-top:12px;padding-top:12px;border-top:1px solid var(--line)}
-.figs div{font-size:13px;color:var(--mut)}
-.figs b{display:block;font:700 18px "Inter Tight";color:var(--ink);white-space:nowrap}
 .warn{border-left:4px solid var(--warn);background:color-mix(in srgb,var(--warn) 12%,var(--card));padding:8px 12px;border-radius:8px;margin-top:8px;font-size:14px}
-.steps{list-style:none;margin:0;padding:0}
+.go{background:var(--top);color:#fff;width:100%;font-size:17px;min-height:52px;border-radius:14px;display:flex;align-items:center;justify-content:center;gap:8px;text-decoration:none}
+:root[data-theme=dark] .go{background:#1f7a5c}
+/* ---- MAPA ---- */
+#v-mapa{padding:0;overflow:hidden}
+.fig{position:absolute;inset:0;background:light-dark(#e8efeb,#0a1512);cursor:crosshair}
+.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+.fig text{font:600 12px Inter,sans-serif;fill:var(--ink);paint-order:stroke;stroke:light-dark(#e8efeb,#0a1512);stroke-width:4px}
+#lmap{position:absolute;inset:0;z-index:1}
+#lmap .leaflet-tooltip{font:600 13px Inter,sans-serif}
+.me{animation:pu 1.6s ease-out infinite;transform-box:fill-box;transform-origin:center}
+@keyframes pu{from{opacity:.6;transform:scale(1)}to{opacity:0;transform:scale(3)}}
+.ptop{position:absolute;top:10px;left:10px;right:10px;z-index:600}
+.od{padding:8px;border-radius:18px}
+.odr{display:grid;grid-template-columns:30px minmax(0,1fr) 44px 44px;align-items:center;gap:4px;border-radius:12px;padding:2px 2px 2px 6px;border:2px solid transparent}
+.odr.on{border-color:var(--acc);background:color-mix(in srgb,var(--acc) 6%,transparent)}
+.odr input{border:0;background:transparent;padding:6px 4px;min-height:42px;font-weight:600}
+.odr input::placeholder{font-weight:500;color:var(--mut)}
+.odr button{padding:0;min-height:42px;width:44px;display:grid;place-items:center;color:var(--mut)}
+.odr button:hover{color:var(--ink);background:var(--pan)}
+.pin{width:16px;height:16px;border-radius:50%;justify-self:center;border:3px solid #fff;box-shadow:0 0 0 1.5px rgba(0,0,0,.25)}
+.pin.o{background:var(--warn)}.pin.d{background:var(--top)}
+:root[data-theme=dark] .pin.d{background:#41c08a}
+.sep{height:1px;background:var(--line);margin:2px 8px 2px 40px}
+.hint{display:flex;align-items:center;gap:8px;margin-top:8px;background:var(--card);border-radius:12px;padding:8px 12px;font-size:14px;box-shadow:0 2px 10px rgba(0,0,0,.15)}
+.hint b{color:var(--acc)}
+.fabs{position:absolute;right:10px;bottom:96px;z-index:600;display:flex;flex-direction:column;gap:8px;align-items:flex-end}
+.fab{background:var(--card);border-radius:99px;min-height:46px;box-shadow:0 2px 10px rgba(0,0,0,.2);font-size:14px;display:inline-flex;align-items:center;gap:6px;padding:0 14px}
+.fab[aria-pressed=true]{background:var(--top);color:#fff}
+.pbot{position:absolute;left:10px;right:10px;bottom:10px;z-index:600}
+.pbot .card{padding:12px}
+.chipsel{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}
+.busq{position:absolute;left:10px;right:10px;bottom:96px;z-index:650}
+.busq[hidden]{display:none}
+.busq .res{max-height:240px;overflow:auto;margin-top:8px}
+.busq .res button{display:flex;width:100%;text-align:left;gap:10px;align-items:center;border-radius:10px;padding:6px 8px;font-weight:500}
+.busq .res button:hover{background:var(--pan)}
+/* ---- RUTA ---- */
+.trip{display:grid;grid-template-columns:24px minmax(0,1fr) auto;gap:4px 8px;align-items:center}
+.trip .pin{width:14px;height:14px}
+.trip b{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.trip .ed{grid-row:1/3;grid-column:3;background:var(--pan);font-size:14px}
+.modes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;background:var(--pan);border-radius:16px;padding:5px;margin-top:12px}
+.modes button{border-radius:12px;min-height:58px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;font-size:15px;line-height:1.15}
+.modes button small{font-weight:500;font-size:12.5px;color:var(--mut)}
+.modes button[aria-pressed=true]{background:var(--card);box-shadow:0 2px 8px rgba(0,0,0,.12);color:var(--acc)}
+.modes span{display:flex;align-items:center;gap:6px}
+.sorts{display:flex;gap:6px;overflow-x:auto;padding:12px 0 2px;scrollbar-width:none}
+.sorts button{flex:none;min-height:36px;border-radius:99px;border:1.5px solid var(--line);font-size:14px;padding:0 12px;white-space:nowrap}
+.sorts button[aria-pressed=true]{background:var(--top);border-color:var(--top);color:#fff}
+.opt{margin-top:10px;padding:0;overflow:hidden;border:2px solid transparent}
+.opt.on{border-color:var(--acc)}
+.oh{display:grid;grid-template-columns:76px minmax(0,1fr) auto;gap:12px;align-items:center;padding:12px;width:100%;text-align:left;border-radius:0;font-weight:500;min-height:auto}
+.oh img,.oh .th{width:76px;height:52px;border-radius:10px;object-fit:cover;background:var(--pan);display:grid;place-items:center}
+.oh .th svg{width:76px;height:auto}
+.oh .tm{font:800 24px/1 "Inter Tight";white-space:nowrap;text-align:right}
+.oh .tm small{display:block;font:500 12.5px Inter;color:var(--mut);margin-top:4px}
+.oh .ti{font-weight:700;font-size:16px;font-family:"Inter Tight"}
+.oh .su{font-size:13.5px;color:var(--mut);line-height:1.35;margin-top:2px}
+.code{display:inline-block;background:#111;color:#ffb627;font:800 13px "Inter Tight";padding:2px 7px;border-radius:6px;margin-right:4px;white-space:nowrap}
+.lp{display:inline-flex;align-items:center;color:#fff;font-weight:700;border-radius:7px;padding:2px 7px;font-size:13px;white-space:nowrap;margin-right:3px}
+.best{display:inline-block;font-size:12px;font-weight:700;color:#fff;background:var(--warn);border-radius:6px;padding:1px 6px;margin-left:4px;vertical-align:2px}
+.ob{padding:4px 14px 14px;border-top:1px solid var(--line)}
+.ob[hidden]{display:none}
+.steps{list-style:none;margin:10px 0 0;padding:0}
 .st{display:grid;grid-template-columns:34px minmax(0,1fr);gap:12px;position:relative;padding-bottom:16px}
 .st:before{content:"";position:absolute;left:14px;top:32px;bottom:-2px;width:6px;border-radius:3px;background:var(--c,#9bb0a8)}
 .st.walk:before{background:repeating-linear-gradient(var(--mut) 0 4px,transparent 4px 9px);width:3px;left:16px}
 .st:last-child:before{display:none}
 .dot{width:34px;height:34px;border-radius:50%;background:var(--c,#9bb0a8);color:#fff;display:grid;place-items:center;font:800 13px "Inter Tight";z-index:1}
-.dot svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.dot svg{width:18px;height:18px}
 .walk .dot{background:var(--pan);color:var(--ink);border:2px solid var(--mut)}
-.st h3{margin-top:6px;font-size:17px}
+.st h3{margin-top:6px;font-size:16.5px}
 .st p{margin:3px 0 0;font-size:15px}
-.small{font-size:14px;color:var(--mut)}
 .board{display:inline-block;background:#111;color:#ffb627;font:700 14px "Inter Tight";padding:2px 8px;border-radius:6px;margin-top:4px}
-details.ps summary{cursor:pointer;color:var(--mut);font-size:14px;margin-top:4px}
 .stops{display:flex;flex-wrap:wrap;gap:4px;margin-top:6px}
 .stops span{font-size:13px;background:var(--pan);padding:2px 8px;border-radius:6px}
-.acts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:6px}
-.acts>*{background:var(--pan);border-radius:12px;min-height:46px;display:flex;align-items:center;justify-content:center;text-decoration:none;font-weight:600;font-size:15px;text-align:center;padding:0 8px}
-.acts .pri{background:var(--top);color:#fff;grid-column:1/-1}
-.empty{text-align:center;padding:26px 10px;color:var(--mut)}
+details.ps summary{cursor:pointer;color:var(--mut);font-size:14px;margin-top:4px}
+.acts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:4px}
+.acts>*{background:var(--pan);border-radius:12px;min-height:46px;display:flex;align-items:center;justify-content:center;gap:6px;text-decoration:none;font-weight:600;font-size:14.5px;text-align:center;padding:0 8px}
+.acts .pri{background:var(--top);color:#fff}
+.photo{width:100%;aspect-ratio:16/9;object-fit:cover;border-radius:12px;margin-top:10px;display:block}
+.cr{font-size:12.5px;color:var(--mut);margin-top:3px}
+.empty{text-align:center;padding:30px 12px;color:var(--mut)}
 .empty h2{color:var(--ink);font-size:22px;margin-bottom:6px}
-/* mapa */
-#v-mapa{padding:0;height:100%;position:relative}
-.fig{position:absolute;inset:0;background:light-dark(#e8efeb,#0a1512);cursor:crosshair}
-.fig>svg{position:absolute;inset:0;width:100%;height:100%}
-.fig text{font:600 12px Inter,sans-serif;fill:var(--ink);paint-order:stroke;stroke:light-dark(#e8efeb,#0a1512);stroke-width:4px}
-.me{animation:pu 1.6s ease-out infinite;transform-box:fill-box;transform-origin:center}
-@keyframes pu{from{opacity:.6;transform:scale(1)}to{opacity:0;transform:scale(3)}}
-.mtop{position:absolute;top:10px;left:10px;right:10px;z-index:500;display:flex;gap:8px;flex-wrap:wrap;align-items:center;pointer-events:none}
-.mtop>*{pointer-events:auto}
-.seg{display:inline-flex;background:var(--card);border-radius:99px;padding:3px;box-shadow:0 2px 10px rgba(0,0,0,.18)}
-.seg button{min-height:38px;border-radius:99px;font-size:14px;padding:0 14px}
-.seg button[aria-pressed=true]{background:var(--top);color:#fff}
-.fab{background:var(--card);border-radius:99px;min-height:44px;box-shadow:0 2px 10px rgba(0,0,0,.18);font-size:14px;display:inline-flex;align-items:center;gap:6px}
-.fab svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
-.hint{background:var(--card);border-radius:12px;padding:6px 10px;font-size:13px;box-shadow:0 2px 10px rgba(0,0,0,.18);width:100%}
-.sheet{position:absolute;left:10px;right:10px;bottom:10px;z-index:500;background:var(--card);border-radius:18px;padding:12px 14px;box-shadow:0 6px 24px rgba(0,0,0,.25)}
-.sheet[hidden]{display:none}
-.sheet .go{margin-top:10px;min-height:46px}
-#lmap{position:absolute;inset:0;z-index:1}
-#lmap .leaflet-tooltip{font:600 13px Inter,sans-serif}
-/* líneas */
-.ln{padding:14px}
-.lnh{display:flex;align-items:center;gap:10px}
-.badge{display:grid;place-items:center;width:40px;height:40px;border-radius:12px;color:#fff;font:800 15px "Inter Tight";flex:none}
-.meta{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:12px 0 4px}
-.meta div{background:var(--pan);border-radius:10px;padding:6px 8px;font-size:12.5px;color:var(--mut)}
-.meta b{display:block;color:var(--ink);font-size:15px;white-space:nowrap}
-.strip{display:flex;overflow-x:auto;padding:10px 2px 4px;scrollbar-width:thin}
-.sp{flex:none;display:flex;flex-direction:column;align-items:center;width:78px;position:relative;padding:0;min-height:auto;font-weight:500;border-radius:6px}
-.sp:before{content:"";position:absolute;top:9px;left:0;right:0;height:6px;background:var(--c)}
-.sp:first-child:before{left:50%}.sp:last-child:before{right:50%}
-.sp i{width:24px;height:24px;border-radius:50%;background:var(--card);border:5px solid var(--c);z-index:1}
-.sp.x i{border-width:7px;background:var(--ink)}
-.sp span{font-size:13px;line-height:1.2;text-align:center;margin-top:5px;padding:0 3px}
-.search{position:relative}
-.search input{padding-left:40px;background:var(--card);border:1.5px solid var(--line)}
-.search svg{position:absolute;left:12px;top:13px;width:20px;height:20px;fill:none;stroke:var(--mut);stroke-width:2.2;stroke-linecap:round}
-/* buses */
-.bgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:10px}
-.bc{background:var(--card);border-radius:16px;padding:8px 10px 10px;box-shadow:0 1px 2px rgba(0,40,30,.08);display:flex;flex-direction:column}
-.bc svg{width:100%;height:auto;display:block}
-.bc img{width:100%;aspect-ratio:5/3;object-fit:cover;border-radius:10px;display:block;background:var(--pan)}
-.bc .tag{display:inline-block;font-size:12.5px;font-weight:700;border-radius:6px;padding:1px 6px;margin-top:6px;background:color-mix(in srgb,var(--acc) 14%,transparent);color:var(--acc);align-self:flex-start}
-.bc .cr{font-size:12.5px;color:var(--mut);margin-top:2px;line-height:1.3}
-.bc .cr a{font-size:12.5px;min-height:0;margin:0;display:inline;color:inherit}
-.only{display:flex;align-items:center;gap:8px;font-size:14px;font-weight:600;margin-top:10px}
-.only input{width:22px;min-height:22px;accent-color:var(--top)}
-.bc .cd{font:800 20px "Inter Tight";margin-top:2px}
-.bc .nm{font-size:14px;line-height:1.3;flex:1}
-.bc .cl{font-size:13px;color:var(--mut);margin-top:4px}
-.bc a{font-size:14px;font-weight:600;color:var(--acc);margin-top:6px;min-height:32px;display:flex;align-items:center}
-.more2{width:100%;background:var(--card);border:1.5px solid var(--line);margin-top:12px}
+.empty .go{margin-top:14px}
+details.more summary{list-style:none;cursor:pointer;font-size:14px;font-weight:600;color:var(--mut);padding:10px 2px 0;display:flex;justify-content:space-between}
+details.more summary::-webkit-details-marker{display:none}
+details.more summary:after{content:"▾"}
+.row{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px;margin-top:8px}
+label.l{display:block;font-size:13px;font-weight:600;color:var(--mut);margin:0 0 4px 2px}
 /* consejos */
 .tip{display:grid;grid-template-columns:40px minmax(0,1fr);gap:12px;align-items:start}
 .tip .ic{width:40px;height:40px;border-radius:12px;background:color-mix(in srgb,var(--acc) 14%,transparent);display:grid;place-items:center;color:var(--acc)}
-.tip svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .tip h3{font-size:16px;margin-top:2px}
 .tip p{margin:3px 0 0;font-size:15px}
-.toast{position:absolute;left:50%;bottom:76px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 18px;border-radius:12px;opacity:0;transition:opacity .2s;pointer-events:none;z-index:900;width:max-content;max-width:90%}
+.card+.card{margin-top:10px}
+.toast{position:absolute;left:50%;bottom:78px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 18px;border-radius:12px;opacity:0;transition:opacity .2s;pointer-events:none;z-index:900;width:max-content;max-width:90%;text-align:center}
 .toast.on{opacity:1}
 @media(prefers-reduced-motion:reduce){.me{animation:none;opacity:.3}.toast{transition:none}}
-@media(prefers-reduced-motion:no-preference){.st,.card.res{animation:in .3s both}@keyframes in{from{opacity:0;transform:translateY(6px)}}}
+@media(prefers-reduced-motion:no-preference){.opt,.st{animation:in .28s both}@keyframes in{from{opacity:0;transform:translateY(6px)}}}
 </style>
 <style>/* Leaflet 1.9.4 (BSD-2) */.leaflet-image-layer,.leaflet-layer,.leaflet-marker-icon,.leaflet-marker-shadow,.leaflet-pane,.leaflet-pane>canvas,.leaflet-pane>svg,.leaflet-tile,.leaflet-tile-container,.leaflet-zoom-box{position:absolute;left:0;top:0}.leaflet-container{overflow:hidden}.leaflet-marker-icon,.leaflet-marker-shadow,.leaflet-tile{-webkit-user-select:none;-moz-user-select:none;user-select:none;-webkit-user-drag:none}.leaflet-tile::selection{background:0 0}.leaflet-safari .leaflet-tile{image-rendering:-webkit-optimize-contrast}.leaflet-safari .leaflet-tile-container{width:1600px;height:1600px;-webkit-transform-origin:0 0}.leaflet-marker-icon,.leaflet-marker-shadow{display:block}.leaflet-container .leaflet-overlay-pane svg{max-width:none!important;max-height:none!important}.leaflet-container .leaflet-marker-pane img,.leaflet-container .leaflet-shadow-pane img,.leaflet-container .leaflet-tile,.leaflet-container .leaflet-tile-pane img,.leaflet-container img.leaflet-image-layer{max-width:none!important;max-height:none!important;width:auto;padding:0}.leaflet-container img.leaflet-tile{mix-blend-mode:plus-lighter}.leaflet-container.leaflet-touch-zoom{-ms-touch-action:pan-x pan-y;touch-action:pan-x pan-y}.leaflet-container.leaflet-touch-drag{-ms-touch-action:pinch-zoom;touch-action:none;touch-action:pinch-zoom}.leaflet-container.leaflet-touch-drag.leaflet-touch-zoom{-ms-touch-action:none;touch-action:none}.leaflet-container{-webkit-tap-highlight-color:transparent}.leaflet-container a{-webkit-tap-highlight-color:rgba(51,181,229,.4)}.leaflet-tile{filter:inherit;visibility:hidden}.leaflet-tile-loaded{visibility:inherit}.leaflet-zoom-box{width:0;height:0;-moz-box-sizing:border-box;box-sizing:border-box;z-index:800}.leaflet-overlay-pane svg{-moz-user-select:none}.leaflet-pane{z-index:400}.leaflet-tile-pane{z-index:200}.leaflet-overlay-pane{z-index:400}.leaflet-shadow-pane{z-index:500}.leaflet-marker-pane{z-index:600}.leaflet-tooltip-pane{z-index:650}.leaflet-popup-pane{z-index:700}.leaflet-map-pane canvas{z-index:100}.leaflet-map-pane svg{z-index:200}.leaflet-vml-shape{width:1px;height:1px}.lvml{behavior:url(#default#VML);display:inline-block;position:absolute}.leaflet-control{position:relative;z-index:800;pointer-events:visiblePainted;pointer-events:auto}.leaflet-bottom,.leaflet-top{position:absolute;z-index:1000;pointer-events:none}.leaflet-top{top:0}.leaflet-right{right:0}.leaflet-bottom{bottom:0}.leaflet-left{left:0}.leaflet-control{float:left;clear:both}.leaflet-right .leaflet-control{float:right}.leaflet-top .leaflet-control{margin-top:10px}.leaflet-bottom .leaflet-control{margin-bottom:10px}.leaflet-left .leaflet-control{margin-left:10px}.leaflet-right .leaflet-control{margin-right:10px}.leaflet-fade-anim .leaflet-popup{opacity:0;-webkit-transition:opacity .2s linear;-moz-transition:opacity .2s linear;transition:opacity .2s linear}.leaflet-fade-anim .leaflet-map-pane .leaflet-popup{opacity:1}.leaflet-zoom-animated{-webkit-transform-origin:0 0;-ms-transform-origin:0 0;transform-origin:0 0}svg.leaflet-zoom-animated{will-change:transform}.leaflet-zoom-anim .leaflet-zoom-animated{-webkit-transition:-webkit-transform .25s cubic-bezier(0,0,.25,1);-moz-transition:-moz-transform .25s cubic-bezier(0,0,.25,1);transition:transform .25s cubic-bezier(0,0,.25,1)}.leaflet-pan-anim .leaflet-tile,.leaflet-zoom-anim .leaflet-tile{-webkit-transition:none;-moz-transition:none;transition:none}.leaflet-zoom-anim .leaflet-zoom-hide{visibility:hidden}.leaflet-interactive{cursor:pointer}.leaflet-grab{cursor:-webkit-grab;cursor:-moz-grab;cursor:grab}.leaflet-crosshair,.leaflet-crosshair .leaflet-interactive{cursor:crosshair}.leaflet-control,.leaflet-popup-pane{cursor:auto}.leaflet-dragging .leaflet-grab,.leaflet-dragging .leaflet-grab .leaflet-interactive,.leaflet-dragging .leaflet-marker-draggable{cursor:move;cursor:-webkit-grabbing;cursor:-moz-grabbing;cursor:grabbing}.leaflet-image-layer,.leaflet-marker-icon,.leaflet-marker-shadow,.leaflet-pane>svg path,.leaflet-tile-container{pointer-events:none}.leaflet-image-layer.leaflet-interactive,.leaflet-marker-icon.leaflet-interactive,.leaflet-pane>svg path.leaflet-interactive,svg.leaflet-image-layer.leaflet-interactive path{pointer-events:visiblePainted;pointer-events:auto}.leaflet-container{background:#ddd;outline-offset:1px}.leaflet-container a{color:#0078a8}.leaflet-zoom-box{border:2px dotted #38f;background:rgba(255,255,255,.5)}.leaflet-container{font-family:"Helvetica Neue",Arial,Helvetica,sans-serif;font-size:12px;font-size:.75rem;line-height:1.5}.leaflet-bar{box-shadow:0 1px 5px rgba(0,0,0,.65);border-radius:4px}.leaflet-bar a{background-color:#fff;border-bottom:1px solid #ccc;width:26px;height:26px;line-height:26px;display:block;text-align:center;text-decoration:none;color:#000}.leaflet-bar a,.leaflet-control-layers-toggle{background-position:50% 50%;background-repeat:no-repeat;display:block}.leaflet-bar a:focus,.leaflet-bar a:hover{background-color:#f4f4f4}.leaflet-bar a:first-child{border-top-left-radius:4px;border-top-right-radius:4px}.leaflet-bar a:last-child{border-bottom-left-radius:4px;border-bottom-right-radius:4px;border-bottom:none}.leaflet-bar a.leaflet-disabled{cursor:default;background-color:#f4f4f4;color:#bbb}.leaflet-touch .leaflet-bar a{width:30px;height:30px;line-height:30px}.leaflet-touch .leaflet-bar a:first-child{border-top-left-radius:2px;border-top-right-radius:2px}.leaflet-touch .leaflet-bar a:last-child{border-bottom-left-radius:2px;border-bottom-right-radius:2px}.leaflet-control-zoom-in,.leaflet-control-zoom-out{font:bold 18px 'Lucida Console',Monaco,monospace;text-indent:1px}.leaflet-touch .leaflet-control-zoom-in,.leaflet-touch .leaflet-control-zoom-out{font-size:22px}.leaflet-control-layers{box-shadow:0 1px 5px rgba(0,0,0,.4);background:#fff;border-radius:5px}.leaflet-control-layers-toggle{background-image:url(images/layers.png);width:36px;height:36px}.leaflet-retina .leaflet-control-layers-toggle{background-image:url(images/layers-2x.png);background-size:26px 26px}.leaflet-touch .leaflet-control-layers-toggle{width:44px;height:44px}.leaflet-control-layers .leaflet-control-layers-list,.leaflet-control-layers-expanded .leaflet-control-layers-toggle{display:none}.leaflet-control-layers-expanded .leaflet-control-layers-list{display:block;position:relative}.leaflet-control-layers-expanded{padding:6px 10px 6px 6px;color:#333;background:#fff}.leaflet-control-layers-scrollbar{overflow-y:scroll;overflow-x:hidden;padding-right:5px}.leaflet-control-layers-selector{margin-top:2px;position:relative;top:1px}.leaflet-control-layers label{display:block;font-size:13px;font-size:1.08333em}.leaflet-control-layers-separator{height:0;border-top:1px solid #ddd;margin:5px -10px 5px -6px}.leaflet-default-icon-path{background-image:url(images/marker-icon.png)}.leaflet-container .leaflet-control-attribution{background:#fff;background:rgba(255,255,255,.8);margin:0}.leaflet-control-attribution,.leaflet-control-scale-line{padding:0 5px;color:#333;line-height:1.4}.leaflet-control-attribution a{text-decoration:none}.leaflet-control-attribution a:focus,.leaflet-control-attribution a:hover{text-decoration:underline}.leaflet-attribution-flag{display:inline!important;vertical-align:baseline!important;width:1em;height:.6669em}.leaflet-left .leaflet-control-scale{margin-left:5px}.leaflet-bottom .leaflet-control-scale{margin-bottom:5px}.leaflet-control-scale-line{border:2px solid #777;border-top:none;line-height:1.1;padding:2px 5px 1px;white-space:nowrap;-moz-box-sizing:border-box;box-sizing:border-box;background:rgba(255,255,255,.8);text-shadow:1px 1px #fff}.leaflet-control-scale-line:not(:first-child){border-top:2px solid #777;border-bottom:none;margin-top:-2px}.leaflet-control-scale-line:not(:first-child):not(:last-child){border-bottom:2px solid #777}.leaflet-touch .leaflet-bar,.leaflet-touch .leaflet-control-attribution,.leaflet-touch .leaflet-control-layers{box-shadow:none}.leaflet-touch .leaflet-bar,.leaflet-touch .leaflet-control-layers{border:2px solid rgba(0,0,0,.2);background-clip:padding-box}.leaflet-popup{position:absolute;text-align:center;margin-bottom:20px}.leaflet-popup-content-wrapper{padding:1px;text-align:left;border-radius:12px}.leaflet-popup-content{margin:13px 24px 13px 20px;line-height:1.3;font-size:13px;font-size:1.08333em;min-height:1px}.leaflet-popup-content p{margin:17px 0;margin:1.3em 0}.leaflet-popup-tip-container{width:40px;height:20px;position:absolute;left:50%;margin-top:-1px;margin-left:-20px;overflow:hidden;pointer-events:none}.leaflet-popup-tip{width:17px;height:17px;padding:1px;margin:-10px auto 0;pointer-events:auto;-webkit-transform:rotate(45deg);-moz-transform:rotate(45deg);-ms-transform:rotate(45deg);transform:rotate(45deg)}.leaflet-popup-content-wrapper,.leaflet-popup-tip{background:#fff;color:#333;box-shadow:0 3px 14px rgba(0,0,0,.4)}.leaflet-container a.leaflet-popup-close-button{position:absolute;top:0;right:0;border:none;text-align:center;width:24px;height:24px;font:16px/24px Tahoma,Verdana,sans-serif;color:#757575;text-decoration:none;background:0 0}.leaflet-container a.leaflet-popup-close-button:focus,.leaflet-container a.leaflet-popup-close-button:hover{color:#585858}.leaflet-popup-scrolled{overflow:auto}.leaflet-oldie .leaflet-popup-content-wrapper{-ms-zoom:1}.leaflet-oldie .leaflet-popup-tip{width:24px;margin:0 auto}.leaflet-oldie .leaflet-control-layers,.leaflet-oldie .leaflet-control-zoom,.leaflet-oldie .leaflet-popup-content-wrapper,.leaflet-oldie .leaflet-popup-tip{border:1px solid #999}.leaflet-div-icon{background:#fff;border:1px solid #666}.leaflet-tooltip{position:absolute;padding:6px;background-color:#fff;border:1px solid #fff;border-radius:3px;color:#222;white-space:nowrap;-webkit-user-select:none;-moz-user-select:none;-ms-user-select:none;user-select:none;pointer-events:none;box-shadow:0 1px 3px rgba(0,0,0,.4)}.leaflet-tooltip.leaflet-interactive{cursor:pointer;pointer-events:auto}.leaflet-tooltip-bottom:before,.leaflet-tooltip-left:before,.leaflet-tooltip-right:before,.leaflet-tooltip-top:before{position:absolute;pointer-events:none;border:6px solid transparent;background:0 0;content:""}.leaflet-tooltip-bottom{margin-top:6px}.leaflet-tooltip-top{margin-top:-6px}.leaflet-tooltip-bottom:before,.leaflet-tooltip-top:before{left:50%;margin-left:-6px}.leaflet-tooltip-top:before{bottom:0;margin-bottom:-12px;border-top-color:#fff}.leaflet-tooltip-bottom:before{top:0;margin-top:-12px;margin-left:-6px;border-bottom-color:#fff}.leaflet-tooltip-left{margin-left:-6px}.leaflet-tooltip-right{margin-left:6px}.leaflet-tooltip-left:before,.leaflet-tooltip-right:before{top:50%;margin-top:-6px}.leaflet-tooltip-left:before{right:0;margin-right:-12px;border-left-color:#fff}.leaflet-tooltip-right:before{left:0;margin-left:-12px;border-right-color:#fff}@media print{.leaflet-control{-webkit-print-color-adjust:exact;print-color-adjust:exact}}</style>
 </head>
 <body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+ <symbol id="i-gps" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></symbol>
+ <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6"/><path d="m20 20-4-4"/></symbol>
+ <symbol id="i-swap" viewBox="0 0 24 24"><path d="M7 4v16M7 4 4 7M7 4l3 3M17 20V4M17 20l-3-3M17 20l3-3"/></symbol>
+ <symbol id="i-bus" viewBox="0 0 24 24"><rect x="4" y="3" width="16" height="15" rx="3"/><path d="M4 11h16M8 21v-3M16 21v-3"/><circle cx="8" cy="14.5" r=".8"/><circle cx="16" cy="14.5" r=".8"/></symbol>
+ <symbol id="i-train" viewBox="0 0 24 24"><rect x="6" y="3" width="12" height="14" rx="3"/><path d="M6 11h12M9 21l1.5-4M15 21l-1.5-4"/></symbol>
+ <symbol id="i-walk" viewBox="0 0 24 24"><circle cx="13" cy="4" r="2"/><path d="m9 21 2-6 3 3v3M7 12l3-4h4l2 4M10 8l-1 5"/></symbol>
+ <symbol id="i-chg" viewBox="0 0 24 24"><path d="M7 7h11l-3-3M17 17H6l3 3"/></symbol>
+ <symbol id="i-flag" viewBox="0 0 24 24"><path d="M5 21V4h11l-2 4 2 4H5"/></symbol>
+ <symbol id="i-map" viewBox="0 0 24 24"><path d="m3 6 6-3 6 3 6-3v15l-6 3-6-3-6 3z"/><path d="M9 3v15M15 6v15"/></symbol>
+ <symbol id="i-route" viewBox="0 0 24 24"><circle cx="6" cy="18" r="2.5"/><circle cx="18" cy="6" r="2.5"/><path d="M8.5 18H15a3 3 0 0 0 0-6H9a3 3 0 0 1 0-6h6.5"/></symbol>
+ <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.5"/></symbol>
+ <symbol id="i-share" viewBox="0 0 24 24"><circle cx="18" cy="5" r="2.5"/><circle cx="6" cy="12" r="2.5"/><circle cx="18" cy="19" r="2.5"/><path d="m8.2 10.8 7.6-4.4M8.2 13.2l7.6 4.4"/></symbol>
+ <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></symbol>
+ <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></symbol>
+</svg>
 <div class="app">
  <header class="bar">
   <div class="logo" aria-hidden="true"><svg width="24" height="24" viewBox="0 0 24 24"><circle cx="6" cy="18" r="3" fill="#ff6f59"/><circle cx="18" cy="6" r="3" fill="#00463c"/><path d="M6 15V10a4 4 0 0 1 4-4h5" stroke="#00463c" stroke-width="2.4" fill="none" stroke-linecap="round"/></svg></div>
-  <div class="tt"><h1>Ruta Lima</h1><p>Línea 1 · Metropolitano · buses</p></div>
+  <div class="tt"><h1>Ruta Lima</h1><p id="sub">Marca en el mapa a dónde vas</p></div>
   <button type="button" id="big" aria-pressed="false" title="Letra grande" aria-label="Letra grande">Aa</button>
  </header>
-
  <main id="main">
-  <!-- RUTA -->
-  <section class="view" id="v-ruta">
-   <form class="card" id="f" autocomplete="off">
-    <div class="fields">
-     <span class="pin o" aria-hidden="true"></span><input id="o" list="dl" placeholder="¿Desde dónde?" aria-label="Desde" required>
-     <button type="button" class="swap" id="sw" aria-label="Intercambiar origen y destino">⇅</button>
-     <span class="dots" aria-hidden="true"></span><span></span>
-     <span class="pin d" aria-hidden="true"></span><input id="d" list="dl" placeholder="¿A dónde vas?" aria-label="Hasta" required>
+  <!-- 1. MAPA -->
+  <section class="view" id="v-mapa">
+   <div class="fig" id="map" role="application" aria-label="Mapa: toca para marcar origen y destino"><svg id="msvg"></svg></div>
+   <div class="ptop">
+    <div class="card od">
+     <div class="odr on" id="ro"><span class="pin o"></span><input id="o" list="dl" placeholder="Origen: toca el mapa o escribe" aria-label="Origen"><button type="button" id="gps" title="Usar mi ubicación" aria-label="Usar mi ubicación"><svg class="i"><use href="#i-gps"/></svg></button><button type="button" data-adr="o" title="Buscar dirección" aria-label="Buscar dirección de origen"><svg class="i"><use href="#i-search"/></svg></button></div>
+     <div class="sep"></div>
+     <div class="odr" id="rd"><span class="pin d"></span><input id="d" list="dl" placeholder="Destino: toca el mapa o escribe" aria-label="Destino"><button type="button" id="sw" title="Intercambiar" aria-label="Intercambiar origen y destino"><svg class="i"><use href="#i-swap"/></svg></button><button type="button" data-adr="d" title="Buscar dirección" aria-label="Buscar dirección de destino"><svg class="i"><use href="#i-search"/></svg></button></div>
     </div>
     <datalist id="dl"></datalist>
-    <div class="chips">
-     <button type="button" id="gps"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg>Mi ubicación</button>
-     <button type="button" id="adr"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6"/><path d="m20 20-4-4"/></svg>Buscar dirección</button>
-     <button type="button" id="pick"><svg viewBox="0 0 24 24"><path d="M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/></svg>Marcar en el mapa</button>
-    </div>
-    <p class="msg" id="locmsg">Escribe una estación, lugar, distrito o dirección, o usa tu ubicación.</p>
-    <details class="more">
-     <summary>Hora de salida (para avisos de horario y hora punta)</summary>
-     <div class="row">
-      <div><label class="l" for="h">Hora de salida</label><input id="h" type="time"></div>
-      <div><label class="l" for="dia">Día</label><select id="dia"><option value="lv">Lunes a viernes</option><option value="s">Sábado</option><option value="d">Domingo / feriado</option></select></div>
-     </div>
-    </details>
-    <div class="prefs" role="radiogroup" aria-label="Prefiero">
-     <label><input type="radio" name="p" value="0" checked><span>Más rápido</span></label>
-     <label><input type="radio" name="p" value="1"><span>Menos transbordos</span></label>
-     <label><input type="radio" name="p" value="2"><span>Más barato</span></label>
-     <label><input type="radio" name="p" value="3"><span>Caminar menos</span></label>
-    </div>
-    <button class="go" type="submit">Buscar ruta</button>
-   </form>
-   <div id="it"></div>
-   <div id="recw"><p class="sec">Recientes</p><div class="rec" id="rec"></div></div>
-  </section>
-
-  <!-- MAPA -->
-  <section class="view" id="v-mapa" hidden>
-   <div class="fig" id="map" role="img" aria-label="Mapa de la Línea 1 y el Metropolitano"><svg id="msvg"></svg></div>
-   <div class="mtop">
-    <span class="seg" role="group" aria-label="Qué marca el toque"><button type="button" id="mo" aria-pressed="true">Origen</button><button type="button" id="md" aria-pressed="false">Destino</button></span>
-    <button type="button" class="fab" id="gps2"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg>Mi ubicación</button>
-    <div class="hint" id="mapnote">Toca el mapa para marcar tu origen y luego tu destino.</div>
+    <div class="hint" id="hint" role="status"></div>
    </div>
-   <div class="sheet" id="sheet" hidden></div>
+   <div class="fabs">
+    <button type="button" class="fab" id="fbus" aria-pressed="false"><svg class="i"><use href="#i-bus"/></svg>Ver un bus</button>
+   </div>
+   <div class="busq card" id="busq" hidden>
+    <div style="display:flex;gap:8px;align-items:center"><input id="bq" placeholder="Código o empresa: 1244, IO-76, Etupsa…" aria-label="Buscar recorrido de bus"><button type="button" id="bqx" aria-label="Cerrar"><svg class="i"><use href="#i-x"/></svg></button></div>
+    <div class="res" id="bres"></div>
+   </div>
+   <div class="pbot" id="pbot"></div>
   </section>
 
-  <!-- LÍNEAS -->
-  <section class="view" id="v-lineas" hidden>
-   <div class="search"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6"/><path d="m20 20-4-4"/></svg><input id="q" placeholder="Buscar estación" aria-label="Buscar estación"></div>
-   <p class="msg">Toca una estación para ir hasta ella. Los puntos gruesos tienen conexión con la otra línea.</p>
-   <div id="lines"></div>
+  <!-- 2. RUTA -->
+  <section class="view" id="v-ruta" hidden>
+   <div id="rt"></div>
   </section>
 
-  <!-- BUSES -->
-  <section class="view" id="v-buses" hidden>
-   <div class="search"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6"/><path d="m20 20-4-4"/></svg><input id="bq" placeholder="Código o nombre: 1057, Santa Catalina…" aria-label="Buscar ruta de bus"></div>
-   <p class="msg"><span id="bn"></span>. Busca por el código o el nombre que ves en el letrero del bus. Los dibujos muestran el letrero y el color que indica su apodo (la roja, la azul…); las que tienen foto real van primero.</p>
-   <label class="only"><input type="checkbox" id="bf"> Solo rutas con foto real</label>
-   <div class="bgrid" id="bt"></div>
-   <button type="button" class="more2" id="bmore" hidden>Mostrar más rutas</button>
-   <p class="msg">Fuente: directorio no oficial <a href="https://infotransportenlima.blogspot.com/2025/02/lista-rutas-regulares-2025.html">Transporte urbano en Lima y Callao</a> (marzo de 2026), basado en las rutas autorizadas por la ATU. No publica recorridos, por eso estos buses no entran en el cálculo de rutas: confirma el recorrido en el paradero o en la <a href="https://www.gob.pe/atu">ATU</a>.</p>
-  </section>
-
-  <!-- CONSEJOS -->
+  <!-- 3. CONSEJOS -->
   <section class="view" id="v-consejos" hidden>
-   <p class="msg" style="margin-top:0">Lo que más piden los usuarios en las encuestas de Lima Cómo Vamos y la ATU: saber qué ruta tomar, cuánto cuesta y viajar más seguros.</p>
-   <div class="card"><div class="tip"><span class="ic"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></span><div><h3>Evita la hora punta</h3><p>De 6:30 a 9:30 y de 17:30 a 20:30 todo va lleno. Si puedes, sal 20 a 30 min antes. La app te avisa si tu hora es punta o si la línea ya cerró.</p></div></div></div>
-   <div class="card"><div class="tip"><span class="ic"><svg viewBox="0 0 24 24"><path d="M12 3 4 6v6c0 5 3.5 8 8 9 4.5-1 8-4 8-9V6z"/></svg></span><div><h3>Viaja seguro</h3><p>Celular guardado en puertas y transbordos, mochila adelante, de noche estaciones iluminadas. Comparte tu ruta por WhatsApp. Emergencias: Policía 105.</p></div></div></div>
-   <div class="card"><div class="tip"><span class="ic"><svg viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="12" rx="2"/><path d="M3 10h18"/></svg></span><div><h3>Tarjetas y pasajes</h3><p>Línea 1: S/ 1.50 con su tarjeta. Metropolitano: S/ 3.20 con tarjeta Metropolitano o Lima Pass, alimentadores incluidos. Buses tradicionales: aprox. S/ 1.50 a S/ 3.00 en efectivo o Yape según la empresa.</p></div></div></div>
-   <div class="card"><div class="tip"><span class="ic"><svg viewBox="0 0 24 24"><circle cx="12" cy="5" r="2"/><path d="M12 8v6M8 21l4-7 4 7M7 11h10"/></svg></span><div><h3>Accesibilidad</h3><p>La Línea 1 tiene ascensores y escaleras mecánicas. El Metropolitano tiene embarque a nivel y rampas. Asientos reservados para embarazadas, adultos mayores y personas con discapacidad.</p></div></div></div>
-   <div class="card"><div class="tip"><span class="ic"><svg viewBox="0 0 24 24"><path d="M4 19V8l8-4 8 4v11"/><path d="M9 19v-6h6v6"/></svg></span><div><h3>Medio pasaje</h3><p>Escolares y universitarios pagan tarifa preferencial con su tarjeta personalizada; tramítala en los puntos de atención de cada sistema.</p></div></div></div>
+   <div class="card"><div class="tip"><span class="ic"><svg class="i"><use href="#i-map"/></svg></span><div><h3>Cómo usarla</h3><p>1) En <b>Mapa</b> marca tu origen (o toca el botón de ubicación) y tu destino. 2) En <b>Ruta</b> elige <b>Bus</b> o <b>Tren y Metropolitano</b> y abre una opción para ver dónde tomarlo, dónde bajar y el recorrido en el mapa.</p></div></div></div>
+   <div class="card"><div class="tip"><span class="ic"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></span><div><h3>Evita la hora punta</h3><p>De 6:30 a 9:30 y de 17:30 a 20:30 todo va lleno. Sal 20 a 30 min antes si puedes. La app te avisa si tu hora es punta o si la línea ya cerró.</p></div></div></div>
+   <div class="card"><div class="tip"><span class="ic"><svg class="i" viewBox="0 0 24 24"><path d="M12 3 4 6v6c0 5 3.5 8 8 9 4.5-1 8-4 8-9V6z"/></svg></span><div><h3>Viaja seguro</h3><p>Celular guardado al subir y bajar, mochila adelante, de noche paraderos iluminados. Comparte tu ruta. Emergencias: Policía 105.</p></div></div></div>
+   <div class="card"><div class="tip"><span class="ic"><svg class="i" viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="12" rx="2"/><path d="M3 10h18"/></svg></span><div><h3>Pasajes</h3><p>Línea 1: S/ 1.50 con su tarjeta. Metropolitano: S/ 3.20 con tarjeta Metropolitano o Lima Pass. Buses tradicionales: aprox. S/ 1.50 a S/ 3.00 en efectivo o Yape según la distancia. Escolares y universitarios pagan medio pasaje.</p></div></div></div>
+   <div class="card"><div class="tip"><span class="ic"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="5" r="2"/><path d="M12 8v6M8 21l4-7 4 7M7 11h10"/></svg></span><div><h3>Accesibilidad</h3><p>Línea 1 con ascensores y escaleras mecánicas; Metropolitano con embarque a nivel y rampas. Asientos reservados para embarazadas, adultos mayores y personas con discapacidad.</p></div></div></div>
    <p class="sec">Sobre los datos</p>
-   <p class="msg" style="margin-top:0">Referenciales a diciembre de 2026. Solo incluye servicios en operación: Línea 1 y Metropolitano (troncal Naranjal – Matellini y ramal Centro). No incluye la Línea 2 ni la ampliación norte del Metropolitano, que aún no operan completas, ni los corredores complementarios. Ubicación de estaciones: OpenStreetMap. Fotos de buses: Wikimedia Commons, con el autor y la licencia en cada foto. Tiempos y pasajes estimados. Verifica en <a href="https://www.gob.pe/atu">ATU</a>, <a href="https://www.lineauno.pe">Línea 1</a> y <a href="https://www.limacomovamos.org">Lima Cómo Vamos</a>.</p>
+   <p class="msg" style="margin-top:0">Referenciales a diciembre de 2026. <b>Recorridos de buses</b>: OpenStreetMap (ODbL); muchos usan el código antiguo de la ATU (IO-, OM-, SM-…) y pueden haber cambiado: confirma en el paradero. <b>Líneas</b>: solo servicios en operación, Línea 1 y Metropolitano (troncal y ramal Centro); no incluye Línea 2, ampliación norte ni corredores. <b>Directorio de rutas</b>: <a href="https://infotransportenlima.blogspot.com/2025/02/lista-rutas-regulares-2025.html">Transporte urbano en Lima y Callao</a> (marzo 2026). <b>Fotos</b>: Wikimedia Commons, con autor y licencia en cada una. Tiempos y pasajes estimados. Verifica en <a href="https://www.gob.pe/atu">ATU</a> y <a href="https://www.lineauno.pe">Línea 1</a>.</p>
   </section>
  </main>
-
  <nav class="tabs" aria-label="Secciones">
-  <a href="#ruta" data-tab="ruta"><svg viewBox="0 0 24 24"><circle cx="6" cy="18" r="2.5"/><circle cx="18" cy="6" r="2.5"/><path d="M8.5 18H15a3 3 0 0 0 0-6H9a3 3 0 0 1 0-6h6.5"/></svg>Ruta</a>
-  <a href="#mapa" data-tab="mapa"><svg viewBox="0 0 24 24"><path d="m3 6 6-3 6 3 6-3v15l-6 3-6-3-6 3z"/><path d="M9 3v15M15 6v15"/></svg>Mapa</a>
-  <a href="#lineas" data-tab="lineas"><svg viewBox="0 0 24 24"><rect x="6" y="3" width="12" height="14" rx="3"/><path d="M6 11h12M9 21l1.5-4M15 21l-1.5-4"/><circle cx="9.5" cy="14" r=".6"/><circle cx="14.5" cy="14" r=".6"/></svg>Líneas</a>
-  <a href="#buses" data-tab="buses"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="12" rx="2"/><path d="M3 11h18M8 5v6M14 5v6"/><circle cx="7.5" cy="18.5" r="1.5"/><circle cx="16.5" cy="18.5" r="1.5"/></svg>Buses</a>
-  <a href="#consejos" data-tab="consejos"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.5"/></svg>Consejos</a>
+  <a href="#mapa" data-tab="mapa"><svg class="i"><use href="#i-map"/></svg>1. Mapa</a>
+  <a href="#ruta" data-tab="ruta"><svg class="i"><use href="#i-route"/></svg>2. Ruta<span class="n" id="nopt" hidden></span></a>
+  <a href="#consejos" data-tab="consejos"><svg class="i"><use href="#i-info"/></svg>Consejos</a>
  </nav>
  <div class="toast" id="toast" role="status"></div>
 </div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script src="data/buses.js"></script>
 <script>
 {
 /* ---------- DATOS ---------- */
@@ -808,249 +768,245 @@ function route(oAcc,dAcc,p){
 }
 
 
+
+
+
 /* ---------- INTERFAZ ---------- */
 const $=id=>document.getElementById(id);
 const soles=v=>"S/ "+v.toFixed(2);
 const norm=s=>String(s).toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g,"");
-let cur=null,sel=0,mode="o";
 const fmtT=m=>m>=60?Math.floor(m/60)+" h "+(m%60)+" min":m+" min";
 const short=s=>String(s).split(" — ")[0];
-const IC={walk:'<svg viewBox="0 0 24 24"><circle cx="13" cy="4" r="2"/><path d="m9 21 2-6 3 3v3M7 12l3-4h4l2 4M10 8l-1 5"/></svg>',
- swap:'<svg viewBox="0 0 24 24"><path d="M7 7h11l-3-3M17 17H6l3 3"/></svg>',
- flag:'<svg viewBox="0 0 24 24"><path d="M5 21V4h11l-2 4 2 4H5"/></svg>'};
+const ico=(n,c="i")=>`<svg class="${c}"><use href="#i-${n}"/></svg>`;
+function toast(m){const t=$("toast");t.textContent=m;t.classList.add("on");clearTimeout(toast.t);toast.t=setTimeout(()=>t.classList.remove("on"),2400)}
+const S={mode:"bus",sort:0,open:-1,act:"o",bus:null,opts:{bus:[],linea:[]}};
 
-function toast(m){const t=$("toast");t.textContent=m;t.classList.add("on");clearTimeout(toast.t);toast.t=setTimeout(()=>t.classList.remove("on"),2200)}
+/* ---------- recorridos de bus (OpenStreetMap) ---------- */
+const RB=(window.RB||[]).map(r=>{const a=r.p,p=[];let la=0,lo=0;for(let i=0;i<a.length;i+=2){la+=a[i];lo+=a[i+1];p.push([la/1e5,lo/1e5])}
+ const cum=[0];for(let i=1;i<p.length;i++)cum.push(cum[i-1]+km(p[i-1],p[i]));return{...r,p,cum}});
+const BUS=BUSDATA.trim().split("\n").map(r=>r.split("|"));
+const BDIR=new Map(BUS.map(r=>[r[0],r[1]]));
+const fast=(a,b)=>{const x=(b[1]-a[1])*108.9,y=(b[0]-a[0])*110.6;return Math.sqrt(x*x+y*y)};
+function nearest(r,pt){let bi=-1,bd=9;for(let i=0;i<r.p.length;i++){const d=fast(r.p[i],pt);if(d<bd){bd=d;bi=i}}return[bi,bd]}
+const FOTOS=[{"k": "c:1097", "src": "fotos/f00.jpg", "autor": "Fabco09", "lic": "CC BY 4.0", "page": "https://commons.wikimedia.org/wiki/File:Ruta_1097_300825_Etrascpsa_Modasa_Titan_Urbano_2024_Volkswagen_17.230_OD.jpg"}, {"k": "c:1099", "src": "fotos/f01.jpg", "autor": "Fabco09", "lic": "CC BY 4.0", "page": "https://commons.wikimedia.org/wiki/File:Ruta_1099_021125_Lubarsa_Luis_Banchero_Rossi_S.A._Drimbus_Urbano_Hyundai_Aero_City.jpg"}, {"k": "c:1238", "src": "fotos/f02.jpg", "autor": "Fabco09", "lic": "CC BY 4.0", "page": "https://commons.wikimedia.org/wiki/File:Ruta_1238_300825_San_Felipe_Express_S.A.C._Marcopolo_Torino_2007_Mercedes-Benz_OF-1721_59.jpg"}, {"k": "c:1240", "src": "fotos/f03.jpg", "autor": "Fabco09", "lic": "CC BY 4.0", "page": "https://commons.wikimedia.org/wiki/File:Ruta_1240_300825_Vipusa_Virgen_de_La_Puerta_S.A._Modasa_Titan_Volkswagen_17.210_OD.jpg"}, {"k": "c:1244", "src": "fotos/f04.jpg", "autor": "Fabco09", "lic": "CC BY 4.0", "page": "https://commons.wikimedia.org/wiki/File:Ruta_1244_011125_Etupsa_73_Caio_Apache_Vip_IV_Mercedes-Benz_OF-1721_59_BlueTec_5.jpg"}, {"k": "c:1261", "src": "fotos/f05.jpg", "autor": "El Surquillano", "lic": "CC0", "page": "https://commons.wikimedia.org/wiki/File:Bus_Ruta_1261_Av._Angamos,_Surquillo.jpg"}, {"k": "e:translima", "src": "fotos/f06.jpg", "autor": "KK70088", "lic": "CC BY-SA 2.0", "page": "https://commons.wikimedia.org/wiki/File:Translima_S.A._A7G-753_(41640346340).jpg"}, {"k": "e:urano tours", "src": "fotos/f07.jpg", "autor": "KK70088", "lic": "CC BY-SA 2.0", "page": "https://commons.wikimedia.org/wiki/File:Urano_Tours_S.A.,_Lima,_Peru._ASD-855_(43509034101).jpg"}, {"k": "e:nueva america", "src": "fotos/f08.jpg", "autor": "KK70088", "lic": "CC BY-SA 2.0", "page": "https://commons.wikimedia.org/wiki/File:Empresa_De_Transportes_Servicios_Nueva_America_S.A._ALZ-821_(42019926375).jpg"}, {"k": "e:holding real express|holrex", "src": "fotos/f09.jpg", "autor": "KK70088", "lic": "CC BY-SA 2.0", "page": "https://commons.wikimedia.org/wiki/File:Grupo_Holrex_S.A.,_HRE_Express,_Lima,_Peru._T1S-760_(29532804428).jpg"}, {"k": "e:\\(chama\\)", "src": "fotos/f10.jpg", "autor": "KK70088", "lic": "CC BY-SA 2.0", "page": "https://commons.wikimedia.org/wiki/File:E.T._Unidos_Chama_S.A.,_Lima,_Peru._DOC-784.jpg"}, {"k": "e:etupsa", "src": "fotos/f11.jpg", "autor": "Fabco09", "lic": "CC0", "page": "https://commons.wikimedia.org/wiki/File:Ruta_8201_Etupsa_73_Modasa_Tit%C3%A1n_Volkswagen_17.210_OD.jpg"}, {"k": "e:etrascpsa", "src": "fotos/f12.jpg", "autor": "Fabco09", "lic": "CC0", "page": "https://commons.wikimedia.org/wiki/File:Ruta_8306_Etrascpsa_Modasa_Tit%C3%A1n.jpg"}, {"k": "e:lubarsa", "src": "fotos/f13.jpg", "autor": "Fabco09", "lic": "CC BY 4.0", "page": "https://commons.wikimedia.org/wiki/File:Ruta_1099_031125_Luis_Banchero_Rossi_S.A_Lubarsa_Lim_Lim.jpg"}, {"k": "e:vipusa", "src": "fotos/f14.jpg", "autor": "Fabco09", "lic": "CC0", "page": "https://commons.wikimedia.org/wiki/File:Ruta_8109_Vipusa_Modasa_Tit%C3%A1n_Volkswagen_17.210_OD.jpg"}, {"k": "e:etsibosa", "src": "fotos/f15.jpg", "autor": "Fabco09", "lic": "CC0", "page": "https://commons.wikimedia.org/wiki/File:Ruta_8209_Etsibosa_Cinca_Urbano_Ashok_Leyland_Eagle_816.jpg"}, {"k": "e:roluesa", "src": "fotos/f16.jpg", "autor": "Fabco09", "lic": "CC0", "page": "https://commons.wikimedia.org/wiki/File:Ruta_8110_Roluesa_S.A.C._King_Long_XMQ6120BCW4.jpg"}, {"k": "e:nuevo peru", "src": "fotos/f17.jpg", "autor": "Fabco09", "lic": "CC0", "page": "https://commons.wikimedia.org/wiki/File:Ruta_8111_Nuevo_Per%C3%BA_Caio_Apache_Vip.jpg"}, {"k": "e:etsajosa", "src": "fotos/f18.jpg", "autor": "Fabco09", "lic": "CC0", "page": "https://commons.wikimedia.org/wiki/File:Ruta_8504_San_Jos%C3%A9_S.A._ETSAJOSA_Higer_KLQ6125GC4.jpg"}, {"k": "e:san judas tadeo", "src": "fotos/f19.jpg", "autor": "Fabco09", "lic": "CC0", "page": "https://commons.wikimedia.org/wiki/File:Ruta_8506_San_Judas_Tadeo_S.A._Modasa_Apolo_Agrale_MA_9.0_TCA.jpg"}, {"k": "e:etcapesa", "src": "fotos/f20.jpg", "autor": "Fabco09", "lic": "CC0", "page": "https://commons.wikimedia.org/wiki/File:Ruta_8515_Capitales_Peruanos_S.A._Etcapesa_King_Long_XMQ6940G.jpg"}, {"k": "e:etul4sa", "src": "fotos/f21.jpg", "autor": "Fabco09", "lic": "CC BY 4.0", "page": "https://commons.wikimedia.org/wiki/File:Ruta_8406_080125_Etul4sa_Nueva_Galaxia_S.A._Metalval_Tigre_I_Mercedes-Benz_OF-1721_59_BlueTec_5.jpg"}, {"k": "e:galilea", "src": "fotos/f22.jpg", "autor": "Fabco09", "lic": "CC0", "page": "https://commons.wikimedia.org/wiki/File:Ruta_IO32B_Galilea_Express_S.A._Comil_Svelto_2012_Mercedes-Benz_OF-1721_59.jpg"}, {"k": "e:red lima movil", "src": "fotos/f23.jpg", "autor": "Fabco09", "lic": "CC0", "page": "https://commons.wikimedia.org/wiki/File:Ruta_8503_Red_Lima_M%C3%B3vil_S.A._Marcopolo_Volare_W9.jpg"}, {"k": "e:etuchisa|los chinos", "src": "fotos/f24.jpg", "autor": "Fabco09", "lic": "CC0", "page": "https://commons.wikimedia.org/wiki/File:Ruta_1802_Los_Chinos_S.A._ETUCHISA_Metalbus_Urbano_1G_Mercedes_Benz_OF-1721_59_Euro_II.jpg"}, {"k": "e:vargasant", "src": "fotos/f25.jpg", "autor": "Fabco09", "lic": "CC0", "page": "https://commons.wikimedia.org/wiki/File:Ruta_4512_Vargasant_S.A.C._Apple_Bus_Alfa_Mercedes-Benz_OF-914.jpg"}, {"k": "e:santo cristo\\)", "src": "fotos/f26.jpg", "autor": "Fabco09", "lic": "CC BY 4.0", "page": "https://commons.wikimedia.org/wiki/File:Ruta_4703_200125_Santo_Cristo_S.A._Innovabus_Urbano_Hyundai_County_III.jpg"}, {"k": "e:deluxe", "src": "fotos/f27.jpg", "autor": "Mcemiaj", "lic": "CC BY-SA 3.0", "page": "https://commons.wikimedia.org/wiki/File:Bus_peruano_E.T._DeLuxe_ruta_%22C%22_Cerro_Candela_-_Parada_,_Lima,_Per%C3%BA.jpg"}, {"k": "e:salvador", "src": "fotos/f28.jpg", "autor": "Fabco09", "lic": "CC0", "page": "https://commons.wikimedia.org/wiki/File:Ruta_8214_Salvador_S.A.C._Marcopolo_Torino_2014_Iveco_170S28.jpg"}, {"k": "e:etersac", "src": "fotos/f29.jpg", "autor": "Fabco09", "lic": "CC0", "page": "https://commons.wikimedia.org/wiki/File:Ruta_1801_Etersac_Modasa_Tit%C3%A1n_Urbano_Volkswagen_17.210_OD.jpg"}, {"k": "e:zevallos", "src": "fotos/f30.jpg", "autor": "Fabco09", "lic": "CC0", "page": "https://commons.wikimedia.org/wiki/File:Ruta_8714_Zevallos_Custer_Denway_GZ6701.jpg"}, {"k": "e:unidad de villa", "src": "fotos/f31.jpg", "autor": "Fabco09", "lic": "CC BY 4.0", "page": "https://commons.wikimedia.org/wiki/File:Ruta_8724_Nissan_Urvan_NV350_E.T._Unidad_de_Villa_S.A.jpg"}, {"k": "e:las flores", "src": "fotos/f32.jpg", "autor": "KK70088", "lic": "CC BY-SA 2.0", "page": "https://commons.wikimedia.org/wiki/File:P_Las_Flores,_Lima,_Peru._(41640346260).jpg"}, {"k": "e:el rapido", "src": "fotos/f33.jpg", "autor": "Felipe Lazo", "lic": "CC BY 4.0", "page": "https://commons.wikimedia.org/wiki/File:Ruta_8112_El_R%C3%A1pido_la_5C.jpg"}, {"k": "e:aerodirecto", "src": "fotos/f34.jpg", "autor": "(SVPG)", "lic": "CC0", "page": "https://commons.wikimedia.org/wiki/File:Aerodirecto_Centro.jpg"}, {"k": "c:IO-76", "src": "fotos/f35.jpg", "autor": "Alonso Ugaz Yabar", "lic": "CC BY 4.0", "page": "https://commons.wikimedia.org/wiki/File:Ruta_IO76.jpg"}, {"k": "c:OM-14", "src": "fotos/f36.jpg", "autor": "Fabco09", "lic": "CC0", "page": "https://commons.wikimedia.org/wiki/File:Ruta_OM14_Nueva_Galaxia.jpg"}, {"k": "c:IO-06", "src": "fotos/f37.jpg", "autor": "Fabco09", "lic": "CC0", "page": "https://commons.wikimedia.org/wiki/File:Ruta_IO06_Holding_Express_Metalpar_Pucar%C3%A1.jpg"}, {"k": "c:OM-21", "src": "fotos/f38.jpg", "autor": "Fabco09", "lic": "CC0", "page": "https://commons.wikimedia.org/wiki/File:Ruta_OM21_Holding_Express_Custer_hacia_Miraflores_Toyota_Coaster.jpg"}, {"k": "c:IO-30B", "src": "fotos/f39.jpg", "autor": "Fabco09", "lic": "CC0", "page": "https://commons.wikimedia.org/wiki/File:Ruta_IO30B_Holding_Real_Express_Nissan_Civilian.jpg"}, {"k": "c:IO-32B", "src": "fotos/f40.jpg", "autor": "Fabco09", "lic": "CC0", "page": "https://commons.wikimedia.org/wiki/File:Ruta_IO32B_Galilea_Express_S.A._Comil_Svelto_2012_Mercedes-Benz_OF-1721_59.jpg"}, {"k": "c:NH-25", "src": "fotos/f41.jpg", "autor": "Fabco09", "lic": "CC0", "page": "https://commons.wikimedia.org/wiki/File:Ruta_NH25_5_Continentes_S.A._Toyota_Coaster_High_Roof.jpg"}, {"k": "c:OM-16", "src": "fotos/f42.jpg", "autor": "Fabco09", "lic": "CC0", "page": "https://commons.wikimedia.org/wiki/File:Ruta_OM16_Consorcio_Santa_B%C3%A1rbara_S.A._Apple_Bus_Astro_Iveco_CC_170E22.jpg"}, {"k": "c:OM-18", "src": "fotos/f43.jpg", "autor": "ItsIker", "lic": "CC BY 4.0", "page": "https://commons.wikimedia.org/wiki/File:Ruta_OM18.jpg"}, {"k": "c:OM-19", "src": "fotos/f44.jpg", "autor": "Fabco09", "lic": "CC0", "page": "https://commons.wikimedia.org/wiki/File:Ruta_OM19_Real_Express_Custer.jpg"}, {"k": "c:OM-77", "src": "fotos/f45.jpg", "autor": "Fabco09", "lic": "CC0", "page": "https://commons.wikimedia.org/wiki/File:Ruta_OM77_Adonai_S.A._Toyota_Coaster.jpg"}, {"k": "c:IM-18", "src": "fotos/f46.jpg", "autor": "autor desconocido", "lic": "CC BY 4.0", "page": "https://commons.wikimedia.org/wiki/File:Ruta_IM18.jpg"}, {"k": "c:IM-04", "src": "fotos/f47.jpg", "autor": "Matvte1901", "lic": "CC BY 4.0", "page": "https://commons.wikimedia.org/wiki/File:Ruta_IM04_(Lima).jpg"}, {"k": "c:CR-71", "src": "fotos/f48.jpg", "autor": "Felipe Lazo", "lic": "CC BY 4.0", "page": "https://commons.wikimedia.org/wiki/File:Ruta_CR71.jpg"}, {"k": "c:CR-24", "src": "fotos/f49.jpg", "autor": "ItsIker", "lic": "CC BY 4.0", "page": "https://commons.wikimedia.org/wiki/File:Ruta_B_de_CR24.jpg"}, {"k": "c:1801", "src": "fotos/f50.jpg", "autor": "Fabco09", "lic": "CC0", "page": "https://commons.wikimedia.org/wiki/File:Ruta_1801_Etersac_Milenio_Urbano_Mercedes-Benz_OF-1721_BlueTec_5.jpg"}];
+function street(r,i){let n=null;(r.w||[]).forEach(([j,x])=>{if(j<=i)n=x});return n}
+function where(r,i){const s=stopName(r,i),w=street(r,i);return s?"paradero «"+s+"»"+(w?" ("+w+")":""):w?w:null}
+function stopName(r,i){let best=null,bd=.3;(r.s||[]).forEach(([j,n])=>{const d=Math.abs(r.cum[j]-r.cum[i]);if(d<bd){bd=d;best=n}});return best}
+function busSearch(o,d){const direct=km(o,d),out=[];if(direct<.4)return out;
+ for(const r of RB){const [i,di]=nearest(r,o);if(di>.8)continue;const [j,dj]=nearest(r,d);if(dj>.8||i===j)continue;
+  const fwd=j>i,ride=Math.abs(r.cum[j]-r.cum[i]);if(ride<direct*.6||ride>direct*2.6+3)continue;
+  const wo=walkMin(di),wd=walkMin(dj),rm=Math.round(ride*4.2),wait=r.k==="m"?6:8;
+  out.push({type:"bus",r,i,j,fwd,wo,wd,ride,rm,wait,walk:wo+wd,time:wo+wait+rm+wd,fare:r.k==="m"?0:2,xf:0})}
+ const seen=new Map();out.forEach(x=>{const k=x.r.r||x.r.n;const y=seen.get(k);if(!y||x.time<y.time)seen.set(k,x)});
+ return[...seen.values()]}
+const busCode=r=>r.r||"s/c";
+const busName=r=>BDIR.get(r.r)||r.n||r.op||(r.f&&r.t?r.f+" – "+r.t:r.k==="m"?"Alimentador":"Bus tradicional");
+/* fotos: código exacto, código antiguo o empresa */
+const fotoDe=(code,txt)=>{const c=FOTOS.find(f=>f.k==="c:"+code);if(c)return[c,1];const n=norm(txt||"");const e=FOTOS.find(f=>f.k.startsWith("e:")&&new RegExp(f.k.slice(2)).test(n));return e?[e,0]:null};
+const BCOL=[[/rojit|roja|rojo/,"#cf2e2e"],[/celeste/,"#57b6e6"],[/azul/,"#2353b0"],[/amarill/,"#f2c200"],[/verde/,"#2e9a4e"],[/morad/,"#7a3a9a"],[/naranja/,"#ef7a1a"],[/blanco/,"#f4f4f2"]];
+const busCol=n=>{const s=norm(n);for(const c of BCOL)if(c[0].test(s))return c[1];return"#e3e8e5"};
+function busSVG(code,col){const win=[0,1,2,3,4].map(i=>`<rect x="${20+i*26}" y="30" width="22" height="20" rx="3" fill="#24363d"/>`).join("");
+ return`<svg viewBox="0 0 200 104" aria-hidden="true"><path d="M10 22a10 10 0 0 1 10-10h150c10 0 18 10 20 24l2 40a6 6 0 0 1-6 6H16a6 6 0 0 1-6-6z" fill="${col}" stroke="#00000033"/><path d="M156 28h20c5 0 8 4 9 10l2 16h-31z" fill="#24363d"/>${win}<rect x="10" y="60" width="140" height="7" fill="#8fa39a"/><rect x="18" y="15" width="112" height="13" rx="3" fill="#111"/><text x="74" y="25.5" text-anchor="middle" font-family="Inter Tight,Inter,sans-serif" font-weight="800" font-size="10.5" fill="#ffb627">${esc(code)}</text><circle cx="44" cy="82" r="12" fill="#1d1d1d"/><circle cx="44" cy="82" r="5" fill="#9aa"/><circle cx="160" cy="82" r="12" fill="#1d1d1d"/><circle cx="160" cy="82" r="5" fill="#9aa"/></svg>`}
+const busFoto=r=>fotoDe(busCode(r),busName(r)+" "+(r.op||""));
 
-/* pestañas: #ruta #mapa #lineas #buses #consejos */
-const VIEWS=["ruta","mapa","lineas","buses","consejos"];
-let view="ruta";
-function show(v){if(!VIEWS.includes(v))v="ruta";view=v;
- VIEWS.forEach(x=>{$("v-"+x).hidden=x!==v;document.querySelector(`[data-tab="${x}"]`).setAttribute("aria-current",x===v?"page":"false")});
- $("main").scrollTop=0;$("main").style.overflowY=v==="mapa"?"hidden":"auto";
- if(v==="mapa"){initMap();requestAnimationFrame(()=>{if(useL&&LM)LM.invalidateSize();drawMap()})}}
+/* ---------- opciones de tren y Metropolitano ---------- */
+function lineOpts(a,b){const rs=[0,1,2,3].map(p=>route(a.acc,b.acc,p)).filter(Boolean);const sig=r=>r.legs.map(g=>g.line+g.stops[0]+g.stops.at(-1)).join("/");const u=[];
+ rs.forEach(r=>{if(r.legs.length&&!u.some(x=>sig(x)===sig(r)))u.push({type:"linea",...r})});return u}
+
+/* ---------- puntos origen / destino ---------- */
+const P={o:null,d:null}; // {label, opt, pt}
+function ptOf(opt){return opt.pt||CO.get(opt.acc[0][0])}
+function setP(w,label,opt){P[w]={label,opt,pt:ptOf(opt)};$(w).value=label;PTS[w]=[label,opt];
+ if(w==="o"&&!P.d)setAct("d");update()}
+function setAct(w){S.act=w;$("ro").classList.toggle("on",w==="o");$("rd").classList.toggle("on",w==="d");hint()}
+function hint(){const h=$("hint");
+ if(!P.o)h.innerHTML=`${ico("gps")}<span>Toca el mapa para marcar tu <b>origen</b>, o usa tu ubicación.</span>`;
+ else if(!P.d)h.innerHTML=`${ico("flag")}<span>Ahora toca el mapa para marcar tu <b>destino</b>.</span>`;
+ else if(S.act)h.innerHTML=`<span>Toca el mapa para cambiar el <b>${S.act==="o"?"origen":"destino"}</b>, o mira tus opciones abajo.</span>`;
+ h.hidden=!!(P.o&&P.d&&!S.act)}
+function resolve(w){const v=$(w).value.trim();if(!v)return;if(P[w]&&P[w].label===v)return;const f=find(v);
+ if(!f){toast("No encontré «"+v+"». Prueba la lupa para buscar la dirección.");return}setP(w,f[0],f[1])}
+
+/* ---------- cálculo ---------- */
+function update(){const ok=P.o&&P.d;
+ if(ok){S.opts.bus=busSearch(P.o.pt,P.d.pt);S.opts.linea=lineOpts(P.o.opt,P.d.opt);S.open=-1;S.bus=null;
+  if(!S.opts[S.mode].length&&S.opts[S.mode==="bus"?"linea":"bus"].length)S.mode=S.mode==="bus"?"linea":"bus";
+  sortOpts();if(S.opts[S.mode].length)S.open=0;saveLast()}
+ const n=ok?S.opts.bus.length+S.opts.linea.length:0;$("nopt").hidden=!n;$("nopt").textContent=n;
+ $("sub").textContent=ok?short(P.o.label)+" → "+short(P.d.label):"Marca en el mapa a dónde vas";
+ hint();renderRuta();bottom();drawMap(true)}
+function sortOpts(){const k=[x=>x.time,x=>x.walk*3+x.time*.3,x=>x.fare*20+x.time][S.sort];["bus","linea"].forEach(m=>S.opts[m].sort((a,b)=>k(a)-k(b)))}
+const cur=()=>S.open>=0?S.opts[S.mode][S.open]:null;
+
+/* ---------- panel inferior del mapa ---------- */
+function bottom(){const b=$("pbot");
+ if(!(P.o&&P.d)){b.innerHTML="";return}
+ const x=cur(),nb=S.opts.bus.length,nl=S.opts.linea.length;
+ if(!nb&&!nl){b.innerHTML=`<div class="card"><b>No encontré bus ni línea directa.</b><p class="small" style="margin:4px 0 0">Mueve el origen o el destino a una avenida principal.</p></div>`;return}
+ b.innerHTML=`<div class="card">${x?`<div style="display:flex;justify-content:space-between;gap:10px;align-items:center"><div style="min-width:0"><div class="small">${S.mode==="bus"?"Bus":"Tren y Metropolitano"} · opción ${S.open+1} de ${S.opts[S.mode].length}</div><div style="font-weight:700">${optTitle(x)}</div></div><b style="font:800 24px 'Inter Tight';white-space:nowrap">${fmtT(x.time)}</b></div>`:""}
+  <a class="go" href="#ruta" style="margin-top:${x?10:0}px">Ver ${nb+nl} opciones: ${nb} en bus · ${nl} en tren ${ico("arrow")}</a></div>`}
+
+/* ---------- pestaña Ruta ---------- */
+function optTitle(x){return x.type==="bus"?`<span class="code">${esc(busCode(x.r))}</span>${esc(busName(x.r))}`:x.legs.map(g=>`<span class="lp" style="background:${L[g.line].c}">${esc(L[g.line].name)}</span>`).join("›")}
+function warnHora(x){const hv=$("h")?.value;if(!hv)return"";const [hh,mm]=hv.split(":").map(Number),t=hh+mm/60,w=[];
+ if(x.type==="linea")x.legs.forEach(g=>{const l=L[g.line];if(t<l.h[0]||t>l.h[1]-.5)w.push(`${l.name} funciona aprox. de ${l.h[0]}:00 a ${l.h[1]}:00.`)});
+ if($("dia").value==="lv"&&((t>=6.5&&t<=9.5)||(t>=17.5&&t<=20.5)))w.push("Hora punta: suma 10 a 20 min y lleva tus cosas adelante.");
+ if(t>=21||t<5.5)w.push("De noche: espera en paraderos iluminados y comparte tu ruta.");
+ return w.map(s=>`<div class="warn">${esc(s)}</div>`).join("")}
+function head(x,i){const best=i===0?`<span class="best">${["Más rápida","Menos caminata","Más barata"][S.sort]}</span>`:"";
+ if(x.type==="bus"){const f=busFoto(x.r),r=x.r;const th=f?`<img src="${esc(f[0].src)}" alt="" loading="lazy">`:`<span class="th">${busSVG(busCode(r),busCol(busName(r)))}</span>`;
+  const wh=where(r,x.i);
+  return`${th}<div><div class="ti">${optTitle(x)}${best}</div><div class="su">Tómalo ${wh?"en "+esc(wh):"cerca"} · a ${x.wo} min a pie${x.r.k==="m"?" · alimentador":""}</div></div><div class="tm">${fmtT(x.time)}<small>${x.r.k==="m"?"con tarjeta":"~S/ 1.50–3"}</small></div>`}
+ const g=x.legs[0];
+ return`<span class="th" style="background:${L[g.line].c};color:#fff;font:800 20px 'Inter Tight'">${g.line==="MET"?"M":"L1"}</span><div><div class="ti">${optTitle(x)}${best}</div><div class="su">Sube en ${esc(g.stops[0])} · ${x.xf?x.xf+" transbordo":"sin transbordo"}</div></div><div class="tm">${fmtT(x.time)}<small>${soles(x.fare)}</small></div>`}
+function bodyBus(x){const r=x.r,f=busFoto(r),a=r.p[x.i],b=r.p[x.j],sn=where(r,x.i),en=where(r,x.j);
+ const ruta=[r.f,r.t].filter(Boolean).join(" → ");
+ return`${f?`<img class="photo" src="${esc(f[0].src)}" alt="Bus ${f[1]?"de esta ruta":"de la empresa"}" loading="lazy"><div class="cr">${f[1]?"Foto de esta ruta":"Foto de un bus de la empresa (puede ser otra ruta)"} · <a href="${esc(f[0].page)}" target="_blank" rel="noopener">${esc(f[0].autor||"Commons")}</a>, ${esc(f[0].lic)}</div>`:""}
+ <ol class="steps">
+  <li class="st walk"><div class="dot">${ico("walk")}</div><div><h3>Camina ${sn?"a "+esc(sn):"al paradero"}</h3><p>Unos <b>${x.wo} min</b> a pie (${Math.round(km(P.o.pt,a)*1000)} m).</p><p class="small" data-rev="${a[0]},${a[1]}">Marcado en el mapa como «Sube aquí».</p></div></li>
+  <li class="st" style="--c:var(--bus)"><div class="dot">${ico("bus")}</div><div><h3>Toma el bus ${esc(busCode(r))}</h3><span class="board">${esc(busCode(r))} · ${esc(busName(r))}</span>
+   <p>Mira el letrero del bus${ruta?`: va de <b>${esc(r.f||"")}</b> a <b>${esc(r.t||"")}</b>`:""}${x.fwd?"":". Tómalo en el sentido de regreso"}.</p>
+   <p class="small">~${x.rm} min de viaje (${x.ride.toFixed(1)} km) · pasa cada ~${x.wait} min · ${r.k==="m"?"alimentador del Metropolitano, se paga con la tarjeta":"pasaje aprox. S/ 1.50 a S/ 3.00 en efectivo o Yape"}${r.op?" · "+esc(r.op):""}</p></div></li>
+  <li class="st walk"><div class="dot">${ico("flag")}</div><div><h3>Bájate ${en?"en "+esc(en):"cerca de tu destino"}</h3><p>Luego camina unos <b>${x.wd} min</b> hasta ${esc(short(P.d.label))}.</p><p class="small" data-rev="${b[0]},${b[1]}">Marcado en el mapa como «Baja aquí».</p></div></li>
+ </ol>
+ <div class="acts"><a class="pri" href="#mapa">${ico("map")}Ver en el mapa</a><a href="https://www.google.com/maps/dir/?api=1&destination=${a[0]},${a[1]}&travelmode=walking" target="_blank" rel="noopener">${ico("walk")}Ir al paradero</a><button type="button" data-share>${ico("share")}Compartir</button><button type="button" data-inv>${ico("swap")}Regreso</button></div>
+ <p class="msg">Recorrido según OpenStreetMap${/^[A-Z]{1,3}-/.test(busCode(r))?"; el código "+esc(busCode(r))+" es el antiguo de la ATU y puede haber cambiado":""}. Confirma en el paradero.</p>`}
+function bodyLinea(x){const st=[];
+ st.push(`<li class="st walk"><div class="dot">${ico("walk")}</div><div><h3>Ve a la estación ${esc(x.legs[0].stops[0])}</h3><p class="small">${x.walkStart?"Unos "+x.walkStart+" min a pie":"Ya estás en la estación"}</p></div></li>`);
+ x.legs.forEach((g,i)=>{const l=L[g.line],mid=g.stops.slice(1,-1);
+  if(i){const xn=XNOTE.get(x.legs[i-1].line+":"+x.legs[i-1].stops.at(-1)+"|"+g.line+":"+g.stops[0]);st.push(`<li class="st walk"><div class="dot">${ico("chg")}</div><div><h3>Cambia a ${esc(l.name)}</h3><p class="small">${esc(xn||"Camina a la estación")} hasta ${esc(g.stops[0])}.</p></div></li>`)}
+  st.push(`<li class="st" style="--c:${l.c}"><div class="dot">${g.line==="MET"?"M":"L1"}</div><div><h3>Sube a ${esc(l.name)} en ${esc(g.stops[0])}</h3><span class="board">Dirección ${esc(g.toward)}</span><p>Bájate en <b>${esc(g.stops.at(-1))}</b> · ${g.stops.length-1} parada${g.stops.length>2?"s":""} · ~${Math.round(g.min)} min</p><p class="small">${soles(l.fare)} con ${esc(l.card)} · pasa cada ~${l.wait} min · ${l.h[0]}:00–${l.h[1]}:00 · ${esc(l.acc)}</p>${mid.length?`<details class="ps"><summary>Ver ${mid.length} parada${mid.length>1?"s":""} intermedia${mid.length>1?"s":""}</summary><div class="stops">${mid.map(s=>`<span>${esc(s)}</span>`).join("")}</div></details>`:""}</div></li>`)});
+ st.push(`<li class="st walk"><div class="dot">${ico("flag")}</div><div><h3>Llegas a ${esc(short(P.d.label))}</h3><p class="small">${x.walkEnd?"Camina unos "+x.walkEnd+" min desde "+esc(x.legs.at(-1).stops.at(-1)):"Llegaste"}</p></div></li>`);
+ return`<ol class="steps">${st.join("")}</ol><div class="acts"><a class="pri" href="#mapa">${ico("map")}Ver en el mapa</a><button type="button" data-share>${ico("share")}Compartir</button><button type="button" data-inv style="grid-column:1/-1">${ico("swap")}Ruta de regreso</button></div>`}
+function renderRuta(){const R=$("rt");
+ if(!(P.o&&P.d)){R.innerHTML=`<div class="card empty"><h2>Primero marca tu viaje</h2><p>En el mapa toca dónde estás y a dónde vas. Luego aquí verás qué bus o qué línea tomar.</p><a class="go" href="#mapa">${ico("map")}Ir al mapa</a></div>`;return}
+ const nb=S.opts.bus.length,nl=S.opts.linea.length,list=S.opts[S.mode];
+ const fb=S.opts.bus[0],fl=S.opts.linea[0];
+ R.innerHTML=`<div class="card"><div class="trip"><span class="pin o"></span><b>${esc(short(P.o.label))}</b><button type="button" class="ed" data-edit>Cambiar</button><span class="pin d"></span><b>${esc(short(P.d.label))}</b></div>
+  <details class="more"><summary>Hora de salida: ${esc($("h")?.value||"ahora")}</summary><div class="row"><div><label class="l" for="h">Hora</label><input id="h" type="time"></div><div><label class="l" for="dia">Día</label><select id="dia"><option value="lv">Lunes a viernes</option><option value="s">Sábado</option><option value="d">Domingo / feriado</option></select></div></div></details></div>
+  <div class="modes" role="tablist" aria-label="Tipo de transporte">
+   <button type="button" role="tab" data-mode="bus" aria-pressed="${S.mode==="bus"}"><span>${ico("bus")}Bus</span><small>${nb?nb+(nb>1?" opciones":" opción")+(fb?" · desde "+fmtT(fb.time):""):"sin bus directo"}</small></button>
+   <button type="button" role="tab" data-mode="linea" aria-pressed="${S.mode==="linea"}"><span>${ico("train")}Tren y Metropolitano</span><small>${nl?nl+(nl>1?" opciones":" opción")+(fl?" · desde "+fmtT(fl.time):""):"sin conexión"}</small></button>
+  </div>
+  <div class="sorts">${["Más rápido","Caminar menos","Más barato"].map((s,i)=>`<button type="button" data-sort="${i}" aria-pressed="${S.sort===i}">${s}</button>`).join("")}</div>
+  ${list.length?list.slice(0,8).map((x,i)=>`<article class="card opt${i===S.open?" on":""}"><button type="button" class="oh" data-open="${i}" aria-expanded="${i===S.open}">${head(x,i)}</button><div class="ob" ${i===S.open?"":"hidden"}>${i===S.open?warnHora(x)+(x.type==="bus"?bodyBus(x):bodyLinea(x)):""}</div></article>`).join("")
+   :`<div class="card empty mt"><h2>${S.mode==="bus"?"No hay bus directo":"Sin conexión en tren"}</h2><p>${S.mode==="bus"?"Ningún recorrido registrado pasa a menos de 800 m de tus dos puntos. Mira la opción en tren y Metropolitano, o mueve los puntos a una avenida principal.":"Tus puntos están lejos de la Línea 1 y del Metropolitano. Mira las opciones en bus."}</p><button type="button" class="go" data-mode="${S.mode==="bus"?"linea":"bus"}">Ver ${S.mode==="bus"?"tren y Metropolitano":"buses"}</button></div>`}
+  <p class="msg">Tiempos y pasajes estimados. ${S.mode==="bus"?"Buses que pasan a menos de 800 m de tu origen y de tu destino.":"Solo Línea 1 y Metropolitano en operación."}</p>`;
+ const now=new Date();$("h").value=S.h||String(now.getHours()).padStart(2,"0")+":"+String(now.getMinutes()).padStart(2,"0");$("dia").value=S.dia||(now.getDay()===0?"d":now.getDay()===6?"s":"lv");
+ revGeo()}
+/* nombre de la calle del paradero (OpenStreetMap), si hay conexión */
+const RG=new Map();
+function revGeo(){document.querySelectorAll("[data-rev]").forEach(async el=>{const k=el.dataset.rev;
+ const put=t=>{if(t&&el.isConnected)el.textContent="Paradero cerca de "+t+". Marcado en el mapa."};
+ if(RG.has(k)){put(RG.get(k));return}RG.set(k,null);
+ try{const [la,lo]=k.split(",");const j=await(await fetch(`https://nominatim.openstreetmap.org/reverse?format=json&zoom=17&lat=${la}&lon=${lo}`)).json();const a=j.address||{};const t=[a.road,a.suburb||a.neighbourhood||a.city_district].filter(Boolean).join(", ");RG.set(k,t);put(t)}catch(e){}})}
+function texto(x){return x.type==="bus"?`Ruta ${short(P.o.label)} → ${short(P.d.label)} (${fmtT(x.time)}): toma el bus ${busCode(x.r)} (${busName(x.r)})${where(x.r,x.i)?" en "+where(x.r,x.i):""}, a ${x.wo} min a pie; viaja ~${x.rm} min y bájate ${where(x.r,x.j)?"en "+where(x.r,x.j):"cerca del destino"}. Paradero: https://www.google.com/maps?q=${x.r.p[x.i][0]},${x.r.p[x.i][1]}`
+ :`Ruta ${short(P.o.label)} → ${short(P.d.label)} (${fmtT(x.time)}, ${soles(x.fare)}): `+x.legs.map(g=>`${L[g.line].name} de ${g.stops[0]} (dirección ${g.toward}) a ${g.stops.at(-1)}`).join("; luego ")}
+
+/* ---------- vistas ---------- */
+const VIEWS=["mapa","ruta","consejos"];let view="mapa";
+function show(v){if(!VIEWS.includes(v))v="mapa";view=v;VIEWS.forEach(x=>{$("v-"+x).hidden=x!==v;document.querySelector(`[data-tab="${x}"]`).setAttribute("aria-current",x===v?"page":"false")});
+ if(v==="mapa"){initMap();requestAnimationFrame(()=>{if(useL&&LM)LM.invalidateSize();drawMap(true)})}else $("v-"+v).scrollTop=0}
+addEventListener("hashchange",()=>show(location.hash.slice(1)));
 const go=v=>{if(location.hash==="#"+v)show(v);else location.hash=v};
-let wantSteps=false;
-addEventListener("hashchange",()=>{show(location.hash.slice(1));if(wantSteps&&view==="ruta"){wantSteps=false;requestAnimationFrame(()=>$("it").scrollIntoView({block:"start"}))}});
-document.addEventListener("click",e=>{if(e.target.closest("[data-steps]"))wantSteps=true},true);
 
-function horaWarn(r){const hv=$("h").value;if(!hv)return"";const [hh,mm]=hv.split(":").map(Number);const t=hh+mm/60;let w=[];
- r.legs.forEach(g=>{const l=L[g.line];if(t<l.h[0]||t>l.h[1]-.5)w.push(`${esc(l.name)} funciona aprox. de ${l.h[0]}:00 a ${l.h[1]}:00. Revisa si llegas a tiempo.`)});
- const wk=$("dia").value==="lv";if(wk&&((t>=6.5&&t<=9.5)||(t>=17.5&&t<=20.5)))w.push("Hora punta: buses y trenes llenos. Suma 10 a 20 min y lleva tus cosas adelante.");
- if(t>=21||t<5.5)w.push("De noche: espera en estaciones iluminadas y comparte tu ruta.");
- return w.map(x=>`<div class="warn">${x}</div>`).join("")}
-
-const lineBadge=l=>l.id==="MET"?"M":"L1";
-function legPills(r){if(!r.legs.length)return`<span>A pie</span>`;
- return r.legs.map((g,i)=>(i?"<span>›</span>":"")+`<span class="lp" style="background:${L[g.line].c}">${esc(L[g.line].name)}</span>`).join("")}
-
-function render(){const it=$("it");
- if(!cur){it.innerHTML=`<div class="empty"><h2>¿A dónde vas hoy?</h2><p>Escribe tu destino arriba. Prueba con una estación (Gamarra), un lugar (Larcomar), un distrito (Comas) o una dirección.</p></div>`;return}
- if(cur.err){it.innerHTML=`<div class="card mt empty"><h2>No encontré esa ruta</h2><p>${esc(cur.err)}</p></div>`;return}
- const labels=["Más rápida","Menos transbordos","Más barata","Menos caminata"];
- const sig=r=>r.legs.map(g=>g.line+g.stops[0]+g.stops.at(-1)).join("/");
- const uniq=[];cur.rs.forEach((r,i)=>{if(r&&!uniq.some(u=>sig(u.r)===sig(r)))uniq.push({r,i})});
- if(!uniq.some(u=>u.i===sel))sel=uniq[0].i;
- const r=cur.rs[sel];
- const opt=uniq.length>1?`<p class="sec">Opciones</p><div class="opts">${uniq.slice(0,3).map(({r,i})=>`<button type="button" class="opt" data-o="${i}" aria-pressed="${i===sel}"><small>${labels[i]}</small><b>${fmtT(r.time)}</b><small>${soles(r.fare)} · ${r.xf} transb.</small></button>`).join("")}</div>`:"";
- let steps=[];
- if(!r.legs.length)steps.push(`<li class="st walk"><div class="dot">${IC.walk}</div><div><h3>Camina, está cerca</h3><p>Unos ${r.walk} min a pie.</p></div></li>`);
- else{
-  steps.push(`<li class="st walk"><div class="dot">${IC.walk}</div><div><h3>Ve a la estación ${esc(r.legs[0].stops[0])}</h3><p class="small">${r.walkStart?`Unos ${r.walkStart} min desde ${esc(short(cur.o))}`:"Ya estás en la estación"}</p></div></li>`);
-  r.legs.forEach((g,i)=>{const l=L[g.line],mid=g.stops.slice(1,-1);
-   if(i){const w=r.all.find(a=>a.line===g.line&&a.stops[0]===g.stops[0]);const xn=XNOTE.get(r.legs[i-1].line+":"+r.legs[i-1].stops.at(-1)+"|"+g.line+":"+g.stops[0]);
-    steps.push(`<li class="st walk"><div class="dot">${IC.swap}</div><div><h3>Cambia a ${esc(l.name)}</h3><p class="small">${esc(xn||("Camina "+(w?w.walkBefore:3)+" min"))} hasta la estación ${esc(g.stops[0])}.</p></div></li>`)}
-   steps.push(`<li class="st" style="--c:${l.c}"><div class="dot">${lineBadge(l)}</div><div>
-    <h3>Sube a ${esc(l.name)} en ${esc(g.stops[0])}</h3>
-    <span class="board">Dirección ${esc(g.toward)}</span>
-    <p>Bájate en <b>${esc(g.stops.at(-1))}</b> · ${g.stops.length-1} parada${g.stops.length>2?"s":""} · ~${Math.round(g.min)} min</p>
-    <p class="small">${soles(l.fare)} con ${esc(l.card)} · pasa cada ~${l.wait} min${g.line==="MET"?" · revisa en el panel qué servicio para en "+esc(g.stops.at(-1)):""}</p>
-    ${mid.length?`<details class="ps"><summary>Ver ${mid.length} parada${mid.length>1?"s":""} intermedia${mid.length>1?"s":""}</summary><div class="stops">${mid.map(s=>`<span>${esc(s)}</span>`).join("")}</div></details>`:""}
-   </div></li>`)});
-  steps.push(`<li class="st walk"><div class="dot">${IC.flag}</div><div><h3>Llegas a ${esc(short(cur.d))}</h3><p class="small">${r.walkEnd?`Camina unos ${r.walkEnd} min desde ${esc(r.legs.at(-1).stops.at(-1))}`:"Llegaste"}</p></div></li>`)}
- it.innerHTML=`<p class="sec">Tu ruta</p>
-  <div class="card res">
-   <div class="hero"><b>${fmtT(r.time)}</b><span class="small">${esc(short(cur.o))} → ${esc(short(cur.d))}</span></div>
-   <div class="legs">${legPills(r)}</div>
-   <div class="figs"><div>Pasaje aprox.<b>${soles(r.fare)}</b></div><div>Transbordos<b>${r.xf}</b></div><div>A pie<b>${r.walk} min</b></div></div>
-   ${horaWarn(r)}${cur.notes.map(n=>`<div class="warn">${esc(n)}</div>`).join("")}
-  </div>
-  ${opt}
-  <p class="sec">Paso a paso</p>
-  <div class="card res"><ol class="steps">${steps.join("")}</ol>
-   <div class="acts"><a class="pri" href="#mapa">Ver en el mapa</a><button type="button" id="cp">Copiar</button><a id="wa" href="#" target="_blank" rel="noopener">WhatsApp</a><button type="button" id="inv" style="grid-column:1/-1">Ruta de regreso</button></div>
-  </div>
-  <p class="msg">Tiempos y pasajes estimados. Escolares y universitarios pagan medio pasaje con tarjeta.</p>`;
- $("wa").href="https://wa.me/?text="+encodeURIComponent(texto(r));
- sheet()}
-function texto(r){return`Ruta ${short(cur.o)} → ${short(cur.d)} (${fmtT(r.time)}, ${soles(r.fare)})\n`+r.legs.map((g,i)=>`${i+1}. ${L[g.line].name}: sube en ${g.stops[0]} dirección ${g.toward}, baja en ${g.stops.at(-1)} (${g.stops.length-1} paradas)`).join("\n")}
-function sheet(){const s=$("sheet");if(!cur||cur.err){s.hidden=true;return}const r=cur.rs[sel];s.hidden=false;
- const g=r.legs[0];
- s.innerHTML=`<div class="hero"><b style="font-size:26px">${fmtT(r.time)}</b><span class="small">${soles(r.fare)} · ${r.xf} transb. · ${r.walk} min a pie</span></div><div class="legs">${legPills(r)}</div>${g?`<p class="small" style="margin:6px 0 0">Sube en <b style="color:var(--ink)">${esc(g.stops[0])}</b>, dirección ${esc(g.toward)}.</p>`:""}<a class="go" href="#ruta" data-steps="1" style="display:flex;align-items:center;justify-content:center;text-decoration:none">Ver paso a paso</a>`}
-
-function plan(o,d,save=true,stay=false){
- const a=find(o),b=find(d);sel=+document.querySelector("input[name=p]:checked").value;
- if(!a||!b){cur={err:`No reconozco ${!a?"«"+o+"»":"«"+d+"»"}. Elige una opción de la lista o usa «Buscar dirección».`};render();return}
- $("o").value=a[0];$("d").value=b[0];
- if(a[0]===b[0]){cur={err:"El origen y el destino son el mismo."};render();return}
- const pa=a[1].pt||CO.get(a[1].acc[0][0]),pb=b[1].pt||CO.get(b[1].acc[0][0]);
- const direct=(a[1].pt||b[1].pt)&&pa&&pb?km(pa,pb):99;
- const rs=[0,1,2,3].map(p=>route(a[1].acc,b[1].acc,p));
- if(!rs[0]){cur={err:"No hay conexión entre esos puntos con la Línea 1 y el Metropolitano."};render();return}
- cur={o:a[0],d:b[0],rs,pa,pb,notes:[a[1].note,b[1].note].filter(Boolean)};
- if(direct<1.3)cur.notes.unshift(`Están a ${direct.toFixed(1)} km: caminando son unos ${walkMin(direct)} min.`);
- else if(direct<99&&rs[0].time>walkMin(direct)*0.8+5)cur.notes.unshift(`Hay ${direct.toFixed(1)} km en línea recta y el tren o el Metropolitano dan vuelta. Una combi directa o un taxi pueden ser más rápidos: busca la ruta en la pestaña Buses.`);
- render();drawMap();
- if(save&&!a[1].pt&&!b[1].pt)saveRec(a[0],b[0]);
- if(!stay&&view==="ruta")requestAnimationFrame(()=>$("it").scrollIntoView({behavior:matchMedia("(prefers-reduced-motion: reduce)").matches?"auto":"smooth",block:"start"}));
-}
-
-/* recientes */
-const RK="rutalima.rec";
-const getRec=()=>{try{return JSON.parse(localStorage.getItem(RK))||[]}catch(e){return[]}};
-function saveRec(o,d){let r=getRec().filter(x=>!(x[0]===o&&x[1]===d));r.unshift([o,d]);r=r.slice(0,6);try{localStorage.setItem(RK,JSON.stringify(r))}catch(e){}showRec()}
-function showRec(){let r=getRec();if(!r.length)r=[["Gamarra","Parque Kennedy (Miraflores)"],["Plaza Norte / Gran Terminal Terrestre","Museo de la Nación / Gran Teatro Nacional"],["Villa El Salvador","Plaza de Armas de Lima"]];showRec.list=r;
- $("rec").innerHTML=r.map((x,i)=>`<button type="button" data-r="${i}">${esc(short(x[0]))} → ${esc(short(x[1]))}</button>`).join("");
- $("recw").querySelector(".sec").textContent=getRec().length?"Recientes":"Ejemplos"}
-
-/* líneas */
-function drawLines(f=""){const q=norm(f);
- $("lines").innerHTML=LINES.map(l=>{const segs=l.segs.map((s,si)=>{const vis=s.filter(st=>!q||norm(st).includes(q));if(!vis.length)return"";
-   return`${l.segs.length>1?`<p class="small" style="margin:8px 0 0">${esc(l.segName[si])}</p>`:""}<div class="strip" style="--c:${l.c}">${vis.map(st=>`<button type="button" class="sp${XN.has(l.id+":"+st)?" x":""}" data-st="${esc(st+" — "+l.name)}" aria-label="Ir a ${esc(st)}"><i></i><span>${esc(st)}</span></button>`).join("")}</div>`}).join("");
-  if(!segs)return"";
-  return`<article class="card ln mt"><div class="lnh"><span class="badge" style="background:${l.c}">${lineBadge(l)}</span><div><h3>${esc(l.name)}</h3><span class="small">${esc(l.tipo)}</span></div></div>
-   <div class="meta"><div>Pasaje<b>${soles(l.fare)}</b></div><div>Horario<b>${l.h[0]}–${l.h[1]} h</b></div><div>Pasa cada<b>~${l.wait} min</b></div></div>
-   <p class="small" style="margin:6px 0 0">${l.segs.flat().length} estaciones · ${esc(l.acc)}</p>${segs}</article>`}).join("")||`<p class="empty">No hay estaciones con ese nombre.</p>`}
-
-/* mapa esquemático (respaldo) */
-const B={n:-11.955,s:-12.185,w:-77.075,e:-76.925};
+/* ---------- dibujo del mapa (calles con Leaflet, o esquemático si no carga) ---------- */
+function shapes(){const sh=[],mk=[],x=cur(),lineOn=x&&x.type==="linea";
+ LINES.forEach(l=>l.segs.forEach(s=>sh.push({p:s.map(st=>CO.get(l.id+":"+st)),c:l.c,w:x?3:5,o:x?.3:.8})));
+ if(S.bus){sh.push({p:S.bus.p,c:"#e08600",w:6,o:.95});mk.push({p:S.bus.p[0],t:"Inicio "+busCode(S.bus),c:"#e08600"},{p:S.bus.p.at(-1),t:"Fin",c:"#e08600"})}
+ if(x&&x.type==="bus"){const [a,b]=x.i<x.j?[x.i,x.j]:[x.j,x.i];sh.push({p:x.r.p,c:"#e08600",w:4,o:.35},{p:x.r.p.slice(a,b+1),c:"#e08600",w:8,o:1});
+  sh.push({p:[P.o.pt,x.r.p[x.i]],c:"#13201c",w:3,d:"4 7"},{p:[x.r.p[x.j],P.d.pt],c:"#13201c",w:3,d:"4 7"});
+  mk.push({p:x.r.p[x.i],t:"Sube aquí: "+busCode(x.r),c:"#e08600",s:1},{p:x.r.p[x.j],t:"Baja aquí",c:"#e08600",s:1})}
+ if(lineOn){x.legs.forEach(g=>sh.push({p:g.stops.map(st=>CO.get(g.line+":"+st)),c:L[g.line].c,w:9,o:1}));const a=x.legs[0],z=x.legs.at(-1);
+  sh.push({p:[P.o.pt,CO.get(a.line+":"+a.stops[0])],c:"#13201c",w:3,d:"4 7"},{p:[CO.get(z.line+":"+z.stops.at(-1)),P.d.pt],c:"#13201c",w:3,d:"4 7"});
+  mk.push({p:CO.get(a.line+":"+a.stops[0]),t:"Sube: "+a.stops[0],c:L[a.line].c,s:1},{p:CO.get(z.line+":"+z.stops.at(-1)),t:"Baja: "+z.stops.at(-1),c:L[z.line].c,s:1})}
+ if(P.o)mk.push({p:P.o.pt,t:"Origen",c:"#ff6f59",big:1});if(P.d)mk.push({p:P.d.pt,t:"Destino",c:"#00463c",big:1});
+ return{sh,mk}}
+const LF=window.L;let LM=null,LG=null,useL=false,inited=false;
+function drawMap(fit){if(view!=="mapa")return;if(useL)drawL(fit);else drawS()}
+function drawL(fit){if(!LM)return;LG.clearLayers();const {sh,mk}=shapes();
+ sh.forEach(s=>LF.polyline(s.p,{color:s.c,weight:s.w,opacity:s.o??1,dashArray:s.d,interactive:false}).addTo(LG));
+ const done=new Set();LINES.forEach(l=>l.segs.flat().forEach(st=>{const n=l.id+":"+st;if(done.has(n))return;done.add(n);
+  LF.circleMarker(CO.get(n),{radius:5,color:l.c,weight:3,fillColor:"#fff",fillOpacity:1}).bindTooltip(st+" · "+l.name).on("click",e=>{LF.DomEvent.stopPropagation(e);pick(S.act||"d",st+" — "+l.name)}).addTo(LG)}));
+ mk.forEach(m=>LF.circleMarker(m.p,{radius:m.big?11:8,color:"#fff",weight:3,fillColor:m.c,fillOpacity:1}).bindTooltip(m.t,{permanent:!!(m.big||m.s),direction:"top",offset:[0,-10]}).addTo(LG));
+ if(fit){const pts=mk.map(m=>m.p);const x=cur();if(x&&x.type==="bus")pts.push(...x.r.p.slice(Math.min(x.i,x.j),Math.max(x.i,x.j)+1));if(S.bus)pts.push(...S.bus.p);
+  if(pts.length>1)LM.fitBounds(pts,{paddingTopLeft:[24,150],paddingBottomRight:[24,170],maxZoom:16});else if(pts.length)LM.setView(pts[0],15)}}
 let MW=0,MH=0,mt=null;
-function proj(){const el=$("map");MW=el.clientWidth;MH=el.clientHeight;const k=Math.min(MW/((B.e-B.w)*0.978),(MH-150)/(B.n-B.s))*0.94;mt={k,cx:(B.e+B.w)/2,cy:(B.n+B.s)/2}}
-const P=c=>[MW/2+(c[1]-mt.cx)*0.978*mt.k,(MH+40)/2-(c[0]-mt.cy)*mt.k];
-const U=(x,y)=>[mt.cy-(y-(MH+40)/2)/mt.k,mt.cx+(x-MW/2)/(0.978*mt.k)];
-function drawMap(){if(useL){drawL();return}const sv=$("msvg");if(!sv||!$("map").clientWidth)return;proj();
- const lab=new Set(["Villa El Salvador","Bayóvar","Naranjal","Matellini","Gamarra","La Cultura","Atocongo","Javier Prado","Benavides","Tomás Valle","Miguel Grau","Central","Caja de Agua","Cabitos","Bulevar","UNI"]);
- let h="";const route=cur&&!cur.err?cur.rs[sel]:null;const on=!!route;
- LINES.forEach(l=>l.segs.forEach(s=>{h+=`<polyline points="${s.map(st=>P(CO.get(l.id+":"+st)).join(",")).join(" ")}" fill="none" stroke="${l.c}" stroke-width="${on?4:6}" stroke-linecap="round" stroke-linejoin="round" opacity="${on?.35:1}"/>`}));
- if(route)route.legs.forEach(g=>{h+=`<polyline points="${g.stops.map(st=>P(CO.get(g.line+":"+st)).join(",")).join(" ")}" fill="none" stroke="${L[g.line].c}" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/>`});
- const done=new Set();
- LINES.forEach(l=>l.segs.flat().forEach(st=>{const n=l.id+":"+st;if(done.has(n))return;done.add(n);const [x,y]=P(CO.get(n));const x2=XN.has(n);
-  h+=`<circle cx="${x}" cy="${y}" r="${x2?6:3.5}" fill="var(--card)" stroke="${l.c}" stroke-width="${x2?3:2}"><title>${esc(st)} (${esc(l.name)})</title></circle>`;
-  if(lab.has(st)&&MW>=300){const left=l.id==="MET";h+=`<text x="${left?x-9:x+9}" y="${y+4}" text-anchor="${left?"end":"start"}">${esc(st)}</text>`}}));
- const pa=cur&&!cur.err?cur.pa:PTS.o&&PTS.o[1].pt,pb=cur&&!cur.err?cur.pb:PTS.d&&PTS.d[1].pt;
- if(route&&route.legs.length){const a=route.legs[0],z=route.legs.at(-1);
-  [[pa,a.line+":"+a.stops[0]],[pb,z.line+":"+z.stops.at(-1)]].forEach(([p,n])=>{if(!p)return;const [x1,y1]=P(p),[x2,y2]=P(CO.get(n));h+=`<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="var(--ink)" stroke-width="2" stroke-dasharray="4 5"/>`})}
- const mark=(c,txt,col)=>{if(!c)return;const [x,y]=P(c);h+=`<circle class="me" cx="${x}" cy="${y}" r="9" fill="${col}"/><circle cx="${x}" cy="${y}" r="8" fill="${col}" stroke="#fff" stroke-width="3"/><text x="${x}" y="${y-14}" text-anchor="middle">${txt}</text>`};
- mark(pa,"Origen","#ff6f59");mark(pb,"Destino","#00463c");
- sv.innerHTML=h}
-
-/* mapa de calles (OpenStreetMap + Leaflet), se activa al abrir la pestaña Mapa */
-const LF=window.L;let LM=null,LG=null,useL=false,fitKey="",inited=false;
-function drawL(){if(!LM)return;LG.clearLayers();const route=cur&&!cur.err?cur.rs[sel]:null,on=!!route;
- LINES.forEach(l=>l.segs.forEach(s=>LF.polyline(s.map(st=>CO.get(l.id+":"+st)),{color:l.c,weight:on?4:6,opacity:on?.45:.9,interactive:false}).addTo(LG)));
- if(route)route.legs.forEach(g=>LF.polyline(g.stops.map(st=>CO.get(g.line+":"+st)),{color:L[g.line].c,weight:9,opacity:1,interactive:false}).addTo(LG));
- const done=new Set();
- LINES.forEach(l=>l.segs.flat().forEach(st=>{const n=l.id+":"+st;if(done.has(n))return;done.add(n);
-  LF.circleMarker(CO.get(n),{radius:XN.has(n)?7:5,color:l.c,weight:3,fillColor:"#fff",fillOpacity:1}).bindTooltip(st+" · "+l.name).on("click",e=>{LF.DomEvent.stopPropagation(e);pickStation(st+" — "+l.name)}).addTo(LG)}));
- const pa=cur&&!cur.err?cur.pa:PTS.o&&PTS.o[1].pt,pb=cur&&!cur.err?cur.pb:PTS.d&&PTS.d[1].pt;
- if(route&&route.legs.length){const a=route.legs[0],z=route.legs.at(-1);
-  [[pa,a.line+":"+a.stops[0]],[pb,z.line+":"+z.stops.at(-1)]].forEach(([p,n])=>{if(p)LF.polyline([p,CO.get(n)],{color:"#13201c",weight:3,dashArray:"4 7",interactive:false}).addTo(LG)})}
- const mk=(p,t,c)=>{if(p)LF.circleMarker(p,{radius:10,color:"#fff",weight:3,fillColor:c,fillOpacity:1}).bindTooltip(t,{permanent:true,direction:"top",offset:[0,-10]}).addTo(LG)};
- mk(pa,"Origen","#ff6f59");mk(pb,"Destino","#00463c");
- const key=cur&&!cur.err?cur.o+"|"+cur.d+"|"+sel:"";
- if(key&&key!==fitKey){fitKey=key;const pts=[pa,pb];route&&route.legs.forEach(g=>g.stops.forEach(st=>pts.push(CO.get(g.line+":"+st))));const b=pts.filter(Boolean);if(b.length)LM.fitBounds(b,{paddingTopLeft:[30,110],paddingBottomRight:[30,200],maxZoom:15})}}
+function drawS(){const el=$("map");MW=el.clientWidth;MH=el.clientHeight;if(!MW)return;const {sh,mk}=shapes();
+ let B={n:-11.95,s:-12.21,w:-77.08,e:-76.92};const pts=mk.map(m=>m.p).concat(sh.filter(s=>s.c==="#e08600").flatMap(s=>s.p));
+ if(pts.length>1){B={n:Math.max(...pts.map(p=>p[0])),s:Math.min(...pts.map(p=>p[0])),w:Math.min(...pts.map(p=>p[1])),e:Math.max(...pts.map(p=>p[1]))}}
+ const k=Math.min((MW-48)/(((B.e-B.w)||.01)*.978),(MH-330)/((B.n-B.s)||.01));mt={k,cx:(B.e+B.w)/2,cy:(B.n+B.s)/2,oy:(150-170)/2};
+ const Pp=c=>[MW/2+(c[1]-mt.cx)*.978*mt.k,MH/2-mt.oy-(c[0]-mt.cy)*mt.k];
+ let h=sh.map(s=>`<polyline points="${s.p.map(p=>Pp(p).join(",")).join(" ")}" fill="none" stroke="${s.c}" stroke-width="${s.w}" stroke-opacity="${s.o??1}" ${s.d?`stroke-dasharray="${s.d}"`:""} stroke-linecap="round" stroke-linejoin="round"/>`).join("");
+ mk.forEach(m=>{const [x,y]=Pp(m.p);h+=`${m.big?`<circle class="me" cx="${x}" cy="${y}" r="9" fill="${m.c}"/>`:""}<circle cx="${x}" cy="${y}" r="${m.big?9:7}" fill="${m.c}" stroke="#fff" stroke-width="3"/><text x="${x}" y="${y-14}" text-anchor="middle">${esc(m.t)}</text>`});
+ $("msvg").innerHTML=h}
+const U=(x,y)=>[mt.cy-(y-MH/2+mt.oy)/mt.k,mt.cx+(x-MW/2)/(.978*mt.k)];
 function initMap(){if(inited)return;inited=true;
- if(!(LF&&LF.map)){$("mapnote").textContent="Mapa esquemático: toca para marcar origen y destino.";return}
+ if(!(LF&&LF.map)){toast("Mapa esquemático");return}
  const div=document.createElement("div");div.id="lmap";div.style.visibility="hidden";$("map").appendChild(div);
- LM=LF.map(div,{zoomControl:false}).setView([-12.07,-77.01],12);LF.control.zoom({position:"bottomright"}).addTo(LM);
+ LM=LF.map(div,{zoomControl:false}).setView([-12.07,-77.02],12);LF.control.zoom({position:"bottomleft"}).addTo(LM);
  const tl=LF.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png",{maxZoom:19,attribution:'&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'}).addTo(LM);
  LG=LF.layerGroup().addTo(LM);let ok=false;
- tl.on("tileload",()=>{if(ok)return;ok=true;useL=true;div.style.visibility="visible";$("msvg").style.display="none";$("map").style.cursor="auto";LM.invalidateSize();fitKey="";drawL()});
- LM.on("click",e=>mapPick([e.latlng.lat,e.latlng.lng]));
- setTimeout(()=>{if(!ok){LM.remove();div.remove();LM=null;$("mapnote").textContent="Aquí no carga el mapa de calles (ábrelo en tu navegador). Mapa esquemático: toca para marcar."}},7000)}
-const mro=new ResizeObserver(()=>{if(view!=="mapa")return;if(useL&&LM)LM.invalidateSize();else drawMap()});
+ tl.on("tileload",()=>{if(ok)return;ok=true;useL=true;div.style.visibility="visible";$("msvg").style.display="none";$("map").style.cursor="auto";LM.invalidateSize();drawL(true)});
+ LM.on("click",e=>tapMap([e.latlng.lat,e.latlng.lng]));
+ setTimeout(()=>{if(!ok){LM.remove();div.remove();LM=null;drawS();toast("Aquí no carga el mapa de calles; uso el esquemático")}},7000)}
+new ResizeObserver(()=>{if(view!=="mapa")return;if(useL&&LM)LM.invalidateSize();else drawS()}).observe($("map"));
 
-function setMode(m){mode=m;$("mo").setAttribute("aria-pressed",m==="o");$("md").setAttribute("aria-pressed",m==="d")}
-function setPoint(w,pt,label){const k=label||(w==="o"?"Mi ubicación":"Punto en el mapa");PTS[w]=[k,pointOpt(pt,w==="o"?"Origen":"Destino")];$(w).value=k;
- if($("o").value&&$("d").value)plan($("o").value,$("d").value,false,true);
- else{drawMap();toast(w==="o"?"Origen marcado. Ahora elige tu destino.":"Destino marcado. Ahora elige tu origen.")}}
-function mapPick(ll){setPoint(mode,ll,mode==="o"?"Punto en el mapa (origen)":"Punto en el mapa (destino)");if(mode==="o")setMode("d")}
-function pickStation(k){$(mode).value=k;if($("o").value&&$("d").value)plan($("o").value,$("d").value,true,true);else{toast((mode==="o"?"Origen: ":"Destino: ")+short(k));if(mode==="o")setMode("d")}}
+function tapMap(ll){const w=S.act||(!P.o?"o":"d");setP(w,w==="o"?"Punto en el mapa (origen)":"Punto en el mapa (destino)",pointOpt(ll,w==="o"?"Origen":"Destino"));
+ if(w==="d"||P.d)setAct(null)}
+function pick(w,key){const f=find(key);if(f){setP(w,f[0],f[1]);if(w==="d")setAct(null)}}
 
-/* ubicación */
-function locate(){const m=$("locmsg");
- if(!navigator.geolocation){m.textContent="Tu navegador no da ubicación. Márcala en el mapa.";toast(m.textContent);return}
- m.textContent="Buscando tu ubicación…";
- navigator.geolocation.getCurrentPosition(p=>{const ll=[p.coords.latitude,p.coords.longitude];
-   if(ll[0]>-11.7||ll[0]<-12.5||ll[1]<-77.3||ll[1]>-76.6){m.textContent="Tu ubicación está fuera de Lima. Márcala en el mapa.";toast(m.textContent);return}
-   m.textContent=`Ubicación encontrada (precisión ~${Math.round(p.coords.accuracy)} m).`;setPoint("o",ll,"Mi ubicación");setMode("d")},
-  ()=>{m.textContent="No pude obtener tu ubicación (permiso denegado o no disponible aquí). Márcala en el mapa o pega coordenadas de Google Maps.";toast("No pude obtener tu ubicación")},{enableHighAccuracy:true,timeout:12000})}
+/* ubicación y direcciones */
+function locate(){if(!navigator.geolocation){toast("Tu navegador no da ubicación. Toca el mapa.");return}toast("Buscando tu ubicación…");
+ navigator.geolocation.getCurrentPosition(p=>{const ll=[p.coords.latitude,p.coords.longitude];if(ll[0]>-11.6||ll[0]<-12.6||ll[1]<-77.3||ll[1]>-76.5){toast("Estás fuera de Lima. Toca el mapa.");return}
+  setP("o","Mi ubicación",pointOpt(ll,"Origen"));toast("Ubicación encontrada (±"+Math.round(p.coords.accuracy)+" m)")},
+ ()=>toast("No pude obtener tu ubicación. Toca el mapa."),{enableHighAccuracy:true,timeout:12000})}
+async function address(w){const v=$(w).value.trim();if(!v){setAct(w);$(w).focus();toast("Escribe la dirección y toca la lupa");return}
+ const f=find(v);if(f&&!/\d/.test(v)){setP(w,f[0],f[1]);return}
+ toast("Buscando dirección…");
+ try{const j=await(await fetch("https://nominatim.openstreetmap.org/search?format=json&limit=1&countrycodes=pe&viewbox=-77.25,-11.7,-76.6,-12.5&bounded=1&q="+encodeURIComponent(v+", Lima"))).json();
+  if(!j.length){toast("No encontré esa dirección. Toca el punto en el mapa.");return}
+  setP(w,v,pointOpt([+j[0].lat,+j[0].lon],w==="o"?"Origen":"Destino"));if(w==="d")setAct(null)}
+ catch(e){if(f){setP(w,f[0],f[1]);return}toast("Aquí no puedo buscar direcciones. Toca el punto en el mapa.")}}
 
-/* buses tradicionales: dibujo con su letrero y el color de su apodo */
-const BUS=BUSDATA.trim().split("\n").map(r=>r.split("|"));
-const BCOL=[[/rojit|roja|rojo/,"#cf2e2e","rojo"],[/celeste/,"#57b6e6","celeste"],[/azul/,"#2353b0","azul"],[/amarill/,"#f2c200","amarillo"],[/verde/,"#2e9a4e","verde"],[/morad/,"#7a3a9a","morado"],[/naranja/,"#ef7a1a","naranja"],[/blanco/,"#f4f4f2","blanco"],[/chocolate/,"#6b3f22","marrón"]];
-const busCol=n=>{const s=norm(n);for(const c of BCOL)if(c[0].test(s))return c;return null};
-function busSVG(code,col){const body=col?col[1]:"#e3e8e5",light=col&&col[2]!=="blanco"&&col[2]!=="amarillo",band=col?(light?"#ffffff":"#2a2a2a"):"#8fa39a";
- const win=[0,1,2,3,4].map(i=>`<rect x="${20+i*26}" y="30" width="22" height="20" rx="3" fill="#24363d"/><rect x="${22+i*26}" y="32" width="8" height="16" rx="2" fill="#4d6670" opacity=".6"/>`).join("");
- return`<svg viewBox="0 0 200 104" role="img" aria-label="Bus de la ruta ${esc(code)}"><ellipse cx="100" cy="94" rx="88" ry="6" fill="#000" opacity=".12"/>
- <path d="M10 22a10 10 0 0 1 10-10h150c10 0 18 10 20 24l2 40a6 6 0 0 1-6 6H16a6 6 0 0 1-6-6z" fill="${body}" stroke="#00000033"/>
- <path d="M156 28h20c5 0 8 4 9 10l2 16h-31z" fill="#24363d"/><rect x="152" y="58" width="16" height="22" rx="2" fill="#24363d" opacity=".85"/>
- ${win}<rect x="10" y="60" width="140" height="7" fill="${band}" opacity=".9"/>
- <rect x="18" y="15" width="112" height="13" rx="3" fill="#111"/><text x="74" y="25.5" text-anchor="middle" font-family="Inter Tight,Inter,sans-serif" font-weight="800" font-size="10.5" fill="#ffb627">RUTA ${esc(code)}</text>
- <rect x="184" y="62" width="6" height="6" rx="2" fill="#ffe08a"/>
- <circle cx="44" cy="82" r="12" fill="#1d1d1d"/><circle cx="44" cy="82" r="5" fill="#9aa"/><circle cx="160" cy="82" r="12" fill="#1d1d1d"/><circle cx="160" cy="82" r="5" fill="#9aa"/></svg>`}
-const FOTOS=[{"k": "c:1097", "src": "fotos/f00.jpg", "autor": "Fabco09", "lic": "CC BY 4.0", "page": "https://commons.wikimedia.org/wiki/File:Ruta_1097_300825_Etrascpsa_Modasa_Titan_Urbano_2024_Volkswagen_17.230_OD.jpg"}, {"k": "c:1099", "src": "fotos/f01.jpg", "autor": "Fabco09", "lic": "CC BY 4.0", "page": "https://commons.wikimedia.org/wiki/File:Ruta_1099_021125_Lubarsa_Luis_Banchero_Rossi_S.A._Drimbus_Urbano_Hyundai_Aero_City.jpg"}, {"k": "c:1238", "src": "fotos/f02.jpg", "autor": "Fabco09", "lic": "CC BY 4.0", "page": "https://commons.wikimedia.org/wiki/File:Ruta_1238_300825_San_Felipe_Express_S.A.C._Marcopolo_Torino_2007_Mercedes-Benz_OF-1721_59.jpg"}, {"k": "c:1240", "src": "fotos/f03.jpg", "autor": "Fabco09", "lic": "CC BY 4.0", "page": "https://commons.wikimedia.org/wiki/File:Ruta_1240_300825_Vipusa_Virgen_de_La_Puerta_S.A._Modasa_Titan_Volkswagen_17.210_OD.jpg"}, {"k": "c:1244", "src": "fotos/f04.jpg", "autor": "Fabco09", "lic": "CC BY 4.0", "page": "https://commons.wikimedia.org/wiki/File:Ruta_1244_011125_Etupsa_73_Caio_Apache_Vip_IV_Mercedes-Benz_OF-1721_59_BlueTec_5.jpg"}, {"k": "c:1261", "src": "fotos/f05.jpg", "autor": "El Surquillano", "lic": "CC0", "page": "https://commons.wikimedia.org/wiki/File:Bus_Ruta_1261_Av._Angamos,_Surquillo.jpg"}, {"k": "e:translima", "src": "fotos/f06.jpg", "autor": "KK70088", "lic": "CC BY-SA 2.0", "page": "https://commons.wikimedia.org/wiki/File:Translima_S.A._A7G-753_(41640346340).jpg"}, {"k": "e:urano tours", "src": "fotos/f07.jpg", "autor": "KK70088", "lic": "CC BY-SA 2.0", "page": "https://commons.wikimedia.org/wiki/File:Urano_Tours_S.A.,_Lima,_Peru._ASD-855_(43509034101).jpg"}, {"k": "e:nueva america", "src": "fotos/f08.jpg", "autor": "KK70088", "lic": "CC BY-SA 2.0", "page": "https://commons.wikimedia.org/wiki/File:Empresa_De_Transportes_Servicios_Nueva_America_S.A._ALZ-821_(42019926375).jpg"}, {"k": "e:holding real express|holrex", "src": "fotos/f09.jpg", "autor": "KK70088", "lic": "CC BY-SA 2.0", "page": "https://commons.wikimedia.org/wiki/File:Grupo_Holrex_S.A.,_HRE_Express,_Lima,_Peru._T1S-760_(29532804428).jpg"}, {"k": "e:\\(chama\\)", "src": "fotos/f10.jpg", "autor": "KK70088", "lic": "CC BY-SA 2.0", "page": "https://commons.wikimedia.org/wiki/File:E.T._Unidos_Chama_S.A.,_Lima,_Peru._DOC-784.jpg"}, {"k": "e:etupsa", "src": "fotos/f11.jpg", "autor": "Fabco09", "lic": "CC0", "page": "https://commons.wikimedia.org/wiki/File:Ruta_8201_Etupsa_73_Modasa_Tit%C3%A1n_Volkswagen_17.210_OD.jpg"}, {"k": "e:etrascpsa", "src": "fotos/f12.jpg", "autor": "Fabco09", "lic": "CC0", "page": "https://commons.wikimedia.org/wiki/File:Ruta_8306_Etrascpsa_Modasa_Tit%C3%A1n.jpg"}, {"k": "e:lubarsa", "src": "fotos/f13.jpg", "autor": "Fabco09", "lic": "CC BY 4.0", "page": "https://commons.wikimedia.org/wiki/File:Ruta_1099_031125_Luis_Banchero_Rossi_S.A_Lubarsa_Lim_Lim.jpg"}, {"k": "e:vipusa", "src": "fotos/f14.jpg", "autor": "Fabco09", "lic": "CC0", "page": "https://commons.wikimedia.org/wiki/File:Ruta_8109_Vipusa_Modasa_Tit%C3%A1n_Volkswagen_17.210_OD.jpg"}, {"k": "e:etsibosa", "src": "fotos/f15.jpg", "autor": "Fabco09", "lic": "CC0", "page": "https://commons.wikimedia.org/wiki/File:Ruta_8209_Etsibosa_Cinca_Urbano_Ashok_Leyland_Eagle_816.jpg"}, {"k": "e:roluesa", "src": "fotos/f16.jpg", "autor": "Fabco09", "lic": "CC0", "page": "https://commons.wikimedia.org/wiki/File:Ruta_8110_Roluesa_S.A.C._King_Long_XMQ6120BCW4.jpg"}, {"k": "e:nuevo peru", "src": "fotos/f17.jpg", "autor": "Fabco09", "lic": "CC0", "page": "https://commons.wikimedia.org/wiki/File:Ruta_8111_Nuevo_Per%C3%BA_Caio_Apache_Vip.jpg"}, {"k": "e:etsajosa", "src": "fotos/f18.jpg", "autor": "Fabco09", "lic": "CC0", "page": "https://commons.wikimedia.org/wiki/File:Ruta_8504_San_Jos%C3%A9_S.A._ETSAJOSA_Higer_KLQ6125GC4.jpg"}, {"k": "e:san judas tadeo", "src": "fotos/f19.jpg", "autor": "Fabco09", "lic": "CC0", "page": "https://commons.wikimedia.org/wiki/File:Ruta_8506_San_Judas_Tadeo_S.A._Modasa_Apolo_Agrale_MA_9.0_TCA.jpg"}, {"k": "e:etcapesa", "src": "fotos/f20.jpg", "autor": "Fabco09", "lic": "CC0", "page": "https://commons.wikimedia.org/wiki/File:Ruta_8515_Capitales_Peruanos_S.A._Etcapesa_King_Long_XMQ6940G.jpg"}, {"k": "e:etul4sa", "src": "fotos/f21.jpg", "autor": "Fabco09", "lic": "CC BY 4.0", "page": "https://commons.wikimedia.org/wiki/File:Ruta_8406_080125_Etul4sa_Nueva_Galaxia_S.A._Metalval_Tigre_I_Mercedes-Benz_OF-1721_59_BlueTec_5.jpg"}, {"k": "e:galilea", "src": "fotos/f22.jpg", "autor": "Fabco09", "lic": "CC0", "page": "https://commons.wikimedia.org/wiki/File:Ruta_IO32B_Galilea_Express_S.A._Comil_Svelto_2012_Mercedes-Benz_OF-1721_59.jpg"}, {"k": "e:red lima movil", "src": "fotos/f23.jpg", "autor": "Fabco09", "lic": "CC0", "page": "https://commons.wikimedia.org/wiki/File:Ruta_8503_Red_Lima_M%C3%B3vil_S.A._Marcopolo_Volare_W9.jpg"}, {"k": "e:etuchisa|los chinos", "src": "fotos/f24.jpg", "autor": "Fabco09", "lic": "CC0", "page": "https://commons.wikimedia.org/wiki/File:Ruta_1802_Los_Chinos_S.A._ETUCHISA_Metalbus_Urbano_1G_Mercedes_Benz_OF-1721_59_Euro_II.jpg"}, {"k": "e:vargasant", "src": "fotos/f25.jpg", "autor": "Fabco09", "lic": "CC0", "page": "https://commons.wikimedia.org/wiki/File:Ruta_4512_Vargasant_S.A.C._Apple_Bus_Alfa_Mercedes-Benz_OF-914.jpg"}, {"k": "e:santo cristo\\)", "src": "fotos/f26.jpg", "autor": "Fabco09", "lic": "CC BY 4.0", "page": "https://commons.wikimedia.org/wiki/File:Ruta_4703_200125_Santo_Cristo_S.A._Innovabus_Urbano_Hyundai_County_III.jpg"}, {"k": "e:deluxe", "src": "fotos/f27.jpg", "autor": "Mcemiaj", "lic": "CC BY-SA 3.0", "page": "https://commons.wikimedia.org/wiki/File:Bus_peruano_E.T._DeLuxe_ruta_%22C%22_Cerro_Candela_-_Parada_,_Lima,_Per%C3%BA.jpg"}, {"k": "e:salvador", "src": "fotos/f28.jpg", "autor": "Fabco09", "lic": "CC0", "page": "https://commons.wikimedia.org/wiki/File:Ruta_8214_Salvador_S.A.C._Marcopolo_Torino_2014_Iveco_170S28.jpg"}, {"k": "e:etersac", "src": "fotos/f29.jpg", "autor": "Fabco09", "lic": "CC0", "page": "https://commons.wikimedia.org/wiki/File:Ruta_1801_Etersac_Modasa_Tit%C3%A1n_Urbano_Volkswagen_17.210_OD.jpg"}, {"k": "e:zevallos", "src": "fotos/f30.jpg", "autor": "Fabco09", "lic": "CC0", "page": "https://commons.wikimedia.org/wiki/File:Ruta_8714_Zevallos_Custer_Denway_GZ6701.jpg"}, {"k": "e:unidad de villa", "src": "fotos/f31.jpg", "autor": "Fabco09", "lic": "CC BY 4.0", "page": "https://commons.wikimedia.org/wiki/File:Ruta_8724_Nissan_Urvan_NV350_E.T._Unidad_de_Villa_S.A.jpg"}, {"k": "e:las flores", "src": "fotos/f32.jpg", "autor": "KK70088", "lic": "CC BY-SA 2.0", "page": "https://commons.wikimedia.org/wiki/File:P_Las_Flores,_Lima,_Peru._(41640346260).jpg"}, {"k": "e:el rapido", "src": "fotos/f33.jpg", "autor": "Felipe Lazo", "lic": "CC BY 4.0", "page": "https://commons.wikimedia.org/wiki/File:Ruta_8112_El_R%C3%A1pido_la_5C.jpg"}, {"k": "e:aerodirecto", "src": "fotos/f34.jpg", "autor": "(SVPG)", "lic": "CC0", "page": "https://commons.wikimedia.org/wiki/File:Aerodirecto_Centro.jpg"}];
-const fotoDe=r=>{const c=FOTOS.find(f=>f.k==="c:"+r[0]);if(c)return[c,1];const n=norm(r[1]);const e=FOTOS.find(f=>f.k.startsWith("e:")&&new RegExp(f.k.slice(2)).test(n));return e?[e,0]:null};
-BUS.forEach(r=>r.f=fotoDe(r));
-let bLim=30,bRows=[];
-function drawBus(){const q=norm($("bq").value.trim()),only=$("bf").checked;bRows=BUS.filter(r=>(!q||norm(r[0]+" "+r[1]).includes(q))&&(!only||r.f));
- bRows.sort((a,b)=>(b.f?1+b.f[1]:0)-(a.f?1+a.f[1]:0));
- $("bn").textContent=bRows.length+" de "+BUS.length+" rutas";
- $("bt").innerHTML=bRows.slice(0,bLim).map(r=>{const c=busCol(r[1]);const qs=encodeURIComponent("bus ruta "+r[0]+" "+r[1].replace(/\(.*?\)/g,"")+" Lima");
-  const f=r.f;const pic=f?`<img src="${esc(f[0].src)}" alt="Bus ${f[1]?"de la ruta "+esc(r[0]):"de la empresa"}" loading="lazy" decoding="async">`:busSVG(r[0],c);
-  return`<article class="bc">${pic}<span class="cd">${esc(r[0])}</span><span class="nm">${esc(r[1])}</span>${f?`<span class="tag">${f[1]?"Foto de esta ruta":"Foto de la empresa (puede ser otra ruta)"}</span><span class="cr">Foto: <a href="${esc(f[0].page)}" target="_blank" rel="noopener">${esc(f[0].autor||"Wikimedia Commons")}</a>, ${esc(f[0].lic)}</span>`:`<span class="cl">${c?"Dibujo · color por su apodo: "+c[2]:"Dibujo referencial"}</span>`}<a href="https://www.google.com/search?tbm=isch&q=${qs}" target="_blank" rel="noopener">${f?"Más fotos ↗":"Ver fotos ↗"}</a></article>`}).join("")||`<p class="empty" style="grid-column:1/-1">No hay rutas con ese código o nombre.</p>`;
- $("bmore").hidden=bRows.length<=bLim}
+/* ver el recorrido de un bus */
+function busList(){const q=norm($("bq").value.trim());const seen=new Set(),out=[];
+ for(const r of RB){const key=busCode(r)+"|"+busName(r);if(seen.has(key))continue;const t=norm(busCode(r)+" "+busCode(r).replace("-","")+" "+busName(r)+" "+(r.op||"")+" "+(r.f||"")+" "+(r.t||""));if(q&&!t.includes(q))continue;seen.add(key);out.push(r);if(out.length>=40)break}
+ const qd=$("bq").value.trim(),dir=qd?BUS.filter(r=>!out.some(x=>x.r===r[0])&&norm(r[0]+" "+r[1]).includes(norm(qd))).slice(0,6):[];
+ $("bres").innerHTML=out.map(r=>`<button type="button" data-bus="${RB.indexOf(r)}"><span class="code">${esc(busCode(r))}</span><span>${esc(busName(r))}${r.f&&r.t?`<br><span class="small">${esc(r.f)} → ${esc(r.t)}</span>`:""}</span></button>`).join("")+(dir.length?`<p class="msg">En el directorio de la ATU, sin recorrido en el mapa todavía:</p>`+dir.map(r=>`<p class="msg" style="margin-top:2px"><span class="code">${esc(r[0])}</span>${esc(r[1])}</p>`).join(""):"")||`<p class="msg">No hay recorridos con ese código o nombre.</p>`}
 
-/* eventos */
-$("f").addEventListener("submit",e=>{e.preventDefault();plan($("o").value,$("d").value)});
-$("sw").addEventListener("click",()=>{const t=$("o").value;$("o").value=$("d").value;$("d").value=t;const p=PTS.o;PTS.o=PTS.d;PTS.d=p;if($("o").value&&$("d").value)plan($("o").value,$("d").value)});
-document.querySelectorAll("input[name=p]").forEach(r=>r.addEventListener("change",()=>{if(cur&&!cur.err){sel=+r.value;render();drawMap()}}));
-$("big").addEventListener("click",()=>{const on=!document.body.classList.contains("big");document.body.classList.toggle("big",on);$("big").setAttribute("aria-pressed",on);try{localStorage.setItem("rutalima.big",on?"1":"")}catch(x){}});
-$("q").addEventListener("input",e=>drawLines(e.target.value));
-$("h").addEventListener("change",()=>{if(cur&&!cur.err)render()});
-$("dia").addEventListener("change",()=>{if(cur&&!cur.err)render()});
-$("bq").addEventListener("input",()=>{bLim=30;drawBus()});
-$("bmore").addEventListener("click",()=>{bLim+=60;drawBus()});
-$("bf").addEventListener("change",()=>{bLim=30;drawBus()});
-$("bt").addEventListener("error",e=>{if(e.target.tagName==="IMG"){const a=e.target.closest(".bc");e.target.outerHTML=busSVG(a.querySelector(".cd").textContent,null)}},true);
+/* recordar el último viaje */
+function saveLast(){try{localStorage.setItem("rutalima.last",JSON.stringify({o:[P.o.label,P.o.pt],d:[P.d.label,P.d.pt]}))}catch(e){}}
+function loadLast(){try{const j=JSON.parse(localStorage.getItem("rutalima.last"));if(!j)return false;
+ for(const w of ["o","d"]){const [lab,pt]=j[w];const f=find(lab);if(f&&!/^Punto|^Mi ubic/.test(lab))P[w]={label:f[0],opt:f[1],pt:ptOf(f[1])};else P[w]={label:lab,opt:pointOpt(pt,w==="o"?"Origen":"Destino"),pt};$(w).value=P[w].label;PTS[w]=[P[w].label,P[w].opt]}
+ return true}catch(e){return false}}
+
+/* ---------- eventos ---------- */
+$("ro").addEventListener("click",e=>{if(!e.target.closest("button"))setAct("o")});
+$("rd").addEventListener("click",e=>{if(!e.target.closest("button"))setAct("d")});
+["o","d"].forEach(w=>{$(w).addEventListener("change",()=>resolve(w));$(w).addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();address(w)}})});
 $("gps").addEventListener("click",locate);
-$("gps2").addEventListener("click",locate);
-$("pick").addEventListener("click",()=>{setMode($("o").value&&!$("d").value?"d":"o");go("mapa");toast("Toca el mapa para marcar tu "+(mode==="o"?"origen":"destino"))});
-$("mo").addEventListener("click",()=>setMode("o"));
-$("md").addEventListener("click",()=>setMode("d"));
-$("o").addEventListener("focus",()=>setMode("o"));
-$("d").addEventListener("focus",()=>setMode("d"));
-$("msvg").addEventListener("click",e=>{if(useL)return;const r=$("map").getBoundingClientRect();mapPick(U(e.clientX-r.left,e.clientY-r.top))});
-$("adr").addEventListener("click",async()=>{const m=$("locmsg");const box=$(mode==="d"?"d":"o");const q=box.value.trim();
- if(!q){m.textContent="Escribe la dirección en «"+(mode==="d"?"¿A dónde vas?":"¿Desde dónde?")+"» (ej. Av. San Luis 1771, San Borja) y toca «Buscar dirección».";box.focus();return}
- m.textContent="Buscando la dirección en OpenStreetMap…";
- try{const r=await fetch("https://nominatim.openstreetmap.org/search?format=json&limit=1&countrycodes=pe&viewbox=-77.2,-11.7,-76.7,-12.4&bounded=1&q="+encodeURIComponent(q+", Lima"));const j=await r.json();
-  if(!j.length){m.textContent="No encontré esa dirección. Escríbela de otra forma o márcala en el mapa.";return}
-  m.textContent="Encontrada: "+j[0].display_name.split(",").slice(0,3).join(",")+".";setPoint(mode==="d"?"d":"o",[+j[0].lat,+j[0].lon],q)}
- catch(err){m.textContent="Aquí no puedo buscar direcciones (sin conexión o bloqueado). Márcala en el mapa o pega coordenadas de Google Maps."}});
-document.addEventListener("click",e=>{const t=e.target.closest("[data-o],[data-r],[data-st],#cp,#inv");if(!t)return;
- if(t.dataset.o!==undefined){sel=+t.dataset.o;render();drawMap()}
- else if(t.dataset.r!==undefined){const x=showRec.list[+t.dataset.r];if(x)plan(x[0],x[1],!!getRec().length)}
- else if(t.dataset.st){const k=t.dataset.st;if(!$("o").value){$("o").value=k;go("ruta");toast("Origen: "+short(k)+". Ahora elige tu destino.");$("d").focus()}else{$("d").value=k;go("ruta");plan($("o").value,k)}}
- else if(t.id==="cp"){navigator.clipboard?.writeText(texto(cur.rs[sel])).then(()=>toast("Ruta copiada"),()=>toast("No se pudo copiar"))}
- else if(t.id==="inv"){const p=PTS.o;PTS.o=PTS.d;PTS.d=p;plan(cur.d,cur.o)}});
+document.querySelectorAll("[data-adr]").forEach(b=>b.addEventListener("click",()=>address(b.dataset.adr)));
+$("sw").addEventListener("click",()=>{if(!P.o&&!P.d)return;[P.o,P.d]=[P.d,P.o];["o","d"].forEach(w=>{$(w).value=P[w]?P[w].label:"";PTS[w]=P[w]?[P[w].label,P[w].opt]:null});update()});
+$("fbus").addEventListener("click",()=>{const on=$("busq").hidden;$("busq").hidden=!on;$("fbus").setAttribute("aria-pressed",on);if(on){busList();$("bq").focus()}else{S.bus=null;drawMap(true)}});
+$("bqx").addEventListener("click",()=>{$("busq").hidden=true;$("fbus").setAttribute("aria-pressed","false");S.bus=null;drawMap(true)});
+$("bq").addEventListener("input",busList);
+$("big").addEventListener("click",()=>{const on=!document.body.classList.contains("big");document.body.classList.toggle("big",on);$("big").setAttribute("aria-pressed",on);try{localStorage.setItem("rutalima.big",on?"1":"")}catch(x){}});
+document.addEventListener("click",e=>{const t=e.target.closest("[data-mode],[data-sort],[data-open],[data-edit],[data-share],[data-inv],[data-bus]");if(!t)return;
+ if(t.dataset.mode){S.mode=t.dataset.mode;S.open=S.opts[S.mode].length?0:-1;renderRuta()}
+ else if(t.dataset.sort){S.sort=+t.dataset.sort;sortOpts();S.open=S.opts[S.mode].length?0:-1;renderRuta()}
+ else if(t.dataset.open){const i=+t.dataset.open;S.open=S.open===i?-1:i;renderRuta();if(S.open>=0)requestAnimationFrame(()=>document.querySelectorAll(".opt")[i]?.scrollIntoView({block:"nearest",behavior:"smooth"}))}
+ else if(t.dataset.edit!==undefined){setAct("d");go("mapa")}
+ else if(t.dataset.share!==undefined){const s=texto(cur());if(navigator.share)navigator.share({text:s}).catch(()=>{});else navigator.clipboard?.writeText(s).then(()=>toast("Ruta copiada para compartir"),()=>toast("No se pudo copiar"))}
+ else if(t.dataset.inv!==undefined){[P.o,P.d]=[P.d,P.o];["o","d"].forEach(w=>{$(w).value=P[w].label;PTS[w]=[P[w].label,P[w].opt]});update();toast("Ruta de regreso")}
+ else if(t.dataset.bus){S.bus=RB[+t.dataset.bus];drawMap(true);toast("Recorrido "+busCode(S.bus)+(S.bus.f&&S.bus.t?": "+S.bus.f+" → "+S.bus.t:""))}});
+document.addEventListener("change",e=>{if(e.target.id==="h"){S.h=e.target.value;renderRuta()}if(e.target.id==="dia"){S.dia=e.target.value;renderRuta()}});
+document.addEventListener("toggle",e=>{},true);
 
-/* inicio */
-const now=new Date();$("h").value=String(now.getHours()).padStart(2,"0")+":"+String(now.getMinutes()).padStart(2,"0");
-const dw=now.getDay();$("dia").value=dw===0?"d":dw===6?"s":"lv";
+/* ---------- inicio ---------- */
 try{if(localStorage.getItem("rutalima.big")){document.body.classList.add("big");$("big").setAttribute("aria-pressed","true")}}catch(e){}
-drawLines();showRec();drawBus();mro.observe($("map"));
-const r0=getRec()[0];if(r0)plan(r0[0],r0[1],false,true);else plan("Gamarra","Parque Kennedy (Miraflores)",false,true);
-show(location.hash.slice(1)||"ruta");
+if(loadLast()){setAct(null);update()}else{setAct("o");update()}
+show(location.hash.slice(1)||"mapa");
 }
 </script>
 </body>
