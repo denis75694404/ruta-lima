@@ -1,0 +1,1057 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#00463c">
+<title>Ruta Lima</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@600;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday phone app for riders: plain words, one task per screen
+   IDEA a transit wayfinding app: green bar, line colours, bottom tabs, a "toma esto" card
+   PICTURE the itinerary as a vertical line of stops in each line's colour; full-screen map with route sheet; drawn buses with their route sign
+   COLOUR deep transit green #00463c bar, light grey-green ground, white cards, line colours, coral #ff6f59 for origin and warnings
+   TYPE Inter Tight 700 display + Inter text
+   LAYOUT a phone-width app (max 480px) centred on a green field on desktop; content scrolls between top bar and bottom tabs */
+:root{color-scheme:light dark;--bg:light-dark(#eef3f0,#09120f);--card:light-dark(#ffffff,#13201c);--ink:light-dark(#13201c,#e8f0ec);--mut:light-dark(#566660,#9fb2aa);--line:light-dark(#dbe4e0,#24332e);--pan:light-dark(#f2f6f4,#1a2a25);--top:#00463c;--acc:light-dark(#00463c,#bfe8a0);--lime:#e6f5c8;--warn:#ff6f59;--focus:#7cc4ff}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:#00352d;color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow:hidden}
+body.big{font-size:19px}
+h1,h2,h3{font-family:"Inter Tight",Inter,sans-serif;letter-spacing:-.02em;line-height:1.1;margin:0}
+a{color:inherit}
+button{font:inherit;font-weight:600;min-height:44px;border-radius:12px;border:0;cursor:pointer;padding:0 16px;color:inherit;background:none}
+input,select{width:100%;font:inherit;font-size:16px;min-height:46px;padding:8px 12px;border-radius:12px;border:1.5px solid var(--line);background:var(--card);color:inherit}
+input:focus-visible,select:focus-visible,button:focus-visible,a:focus-visible,summary:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
+.app{height:100%;max-width:480px;margin:0 auto;display:flex;flex-direction:column;background:var(--bg);position:relative;overflow:hidden}
+@media(min-width:600px){body{padding:18px 0}.app{height:calc(100% - 36px);border-radius:30px;box-shadow:0 24px 70px rgba(0,0,0,.4)}}
+.bar{background:var(--top);color:#fff;padding:12px 16px 14px;padding-top:max(12px,env(safe-area-inset-top));display:flex;align-items:center;gap:12px}
+.logo{width:38px;height:38px;border-radius:11px;background:var(--lime);display:grid;place-items:center;flex:none}
+.bar h1{font-size:22px}
+.bar p{margin:0;font-size:13px;color:#bfe0d6}
+.bar .tt{flex:1}
+.bar button{background:rgba(255,255,255,.12);min-width:44px;padding:0 10px;font-family:"Inter Tight";font-size:17px}
+main{flex:1;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
+.view{padding:14px 14px 24px}
+.view[hidden]{display:none}
+.tabs{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));background:var(--card);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
+.tabs a{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-height:60px;font-size:13px;font-weight:600;text-decoration:none;color:var(--mut)}
+.tabs svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.tabs a[aria-current=page]{color:var(--acc)}
+.tabs a[aria-current=page] svg{background:color-mix(in srgb,var(--acc) 14%,transparent);border-radius:99px;width:52px;padding:0 13px}
+.card{background:var(--card);border-radius:18px;padding:14px;box-shadow:0 1px 2px rgba(0,40,30,.06),0 8px 24px rgba(0,40,30,.07)}
+.card+.card,.card+section,.mt{margin-top:12px}
+.sec{font-size:15px;font-weight:700;margin:18px 4px 8px;font-family:"Inter Tight"}
+.fields{display:grid;grid-template-columns:22px minmax(0,1fr) 46px;gap:8px 8px;align-items:center}
+.pin{width:14px;height:14px;border-radius:50%;justify-self:center}
+.pin.o{background:var(--warn);box-shadow:0 0 0 4px color-mix(in srgb,var(--warn) 25%,transparent)}
+.pin.d{background:var(--top);box-shadow:0 0 0 4px color-mix(in srgb,var(--top) 25%,transparent)}
+:root[data-theme=dark] .pin.d{background:var(--lime)}
+.dots{grid-column:1;justify-self:center;width:2px;height:14px;background:repeating-linear-gradient(var(--mut) 0 3px,transparent 3px 6px);margin:-6px 0}
+.fields input{border:0;background:var(--pan);font-weight:500}
+.swap{grid-row:1/4;grid-column:3;width:46px;padding:0;background:var(--pan);font-size:20px}
+.chips{display:flex;gap:8px;overflow-x:auto;padding:12px 0 2px;scrollbar-width:none}
+.chips button{flex:none;min-height:40px;border-radius:99px;background:var(--pan);font-size:14px;padding:0 14px;display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+.chips svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.msg{font-size:14px;color:var(--mut);margin:8px 2px 0}
+details.more summary{list-style:none;cursor:pointer;font-size:14px;font-weight:600;color:var(--mut);padding:10px 2px 2px;display:flex;justify-content:space-between}
+details.more summary::-webkit-details-marker{display:none}
+details.more summary:after{content:"▾"}
+details.more[open] summary:after{content:"▴"}
+.row{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px;margin-top:8px}
+label.l{display:block;font-size:13px;font-weight:600;color:var(--mut);margin:0 0 4px 2px}
+.prefs{display:flex;gap:6px;overflow-x:auto;padding:10px 0 2px;scrollbar-width:none}
+.prefs label{flex:none}
+.prefs input{position:absolute;opacity:0;width:1px;height:1px;min-height:0}
+.prefs span{display:inline-flex;align-items:center;min-height:38px;padding:0 12px;border-radius:99px;border:1.5px solid var(--line);cursor:pointer;font-size:14px;font-weight:600;white-space:nowrap}
+.prefs input:checked+span{background:var(--top);border-color:var(--top);color:#fff}
+.prefs input:focus-visible+span{outline:3px solid var(--focus)}
+.go{background:var(--top);color:#fff;width:100%;margin-top:12px;font-size:17px;min-height:52px;border-radius:14px}
+.go:active{transform:scale(.99)}
+.rec{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;padding-bottom:2px}
+.rec button{flex:none;background:var(--card);border:1px solid var(--line);border-radius:12px;min-height:40px;font-size:14px;font-weight:500;padding:0 12px;white-space:nowrap}
+.opts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.opt{background:var(--card);text-align:left;padding:10px;border:2px solid transparent;border-radius:14px;min-height:76px;box-shadow:0 1px 2px rgba(0,40,30,.08)}
+.opt[aria-pressed=true]{border-color:var(--acc)}
+.opt b{display:block;font-size:21px;font-family:"Inter Tight";white-space:nowrap}
+.opt small{display:block;color:var(--mut);font-weight:500;font-size:13px;line-height:1.25}
+.hero{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
+.hero b{font:800 34px/1 "Inter Tight";white-space:nowrap}
+.legs{display:flex;flex-wrap:wrap;align-items:center;gap:4px;margin-top:8px;font-size:13px;color:var(--mut)}
+.lp{display:inline-flex;align-items:center;gap:4px;color:#fff;font-weight:700;border-radius:8px;padding:3px 8px;white-space:nowrap}
+.figs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-top:12px;padding-top:12px;border-top:1px solid var(--line)}
+.figs div{font-size:13px;color:var(--mut)}
+.figs b{display:block;font:700 18px "Inter Tight";color:var(--ink);white-space:nowrap}
+.warn{border-left:4px solid var(--warn);background:color-mix(in srgb,var(--warn) 12%,var(--card));padding:8px 12px;border-radius:8px;margin-top:8px;font-size:14px}
+.steps{list-style:none;margin:0;padding:0}
+.st{display:grid;grid-template-columns:34px minmax(0,1fr);gap:12px;position:relative;padding-bottom:16px}
+.st:before{content:"";position:absolute;left:14px;top:32px;bottom:-2px;width:6px;border-radius:3px;background:var(--c,#9bb0a8)}
+.st.walk:before{background:repeating-linear-gradient(var(--mut) 0 4px,transparent 4px 9px);width:3px;left:16px}
+.st:last-child:before{display:none}
+.dot{width:34px;height:34px;border-radius:50%;background:var(--c,#9bb0a8);color:#fff;display:grid;place-items:center;font:800 13px "Inter Tight";z-index:1}
+.dot svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.walk .dot{background:var(--pan);color:var(--ink);border:2px solid var(--mut)}
+.st h3{margin-top:6px;font-size:17px}
+.st p{margin:3px 0 0;font-size:15px}
+.small{font-size:14px;color:var(--mut)}
+.board{display:inline-block;background:#111;color:#ffb627;font:700 14px "Inter Tight";padding:2px 8px;border-radius:6px;margin-top:4px}
+details.ps summary{cursor:pointer;color:var(--mut);font-size:14px;margin-top:4px}
+.stops{display:flex;flex-wrap:wrap;gap:4px;margin-top:6px}
+.stops span{font-size:13px;background:var(--pan);padding:2px 8px;border-radius:6px}
+.acts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:6px}
+.acts>*{background:var(--pan);border-radius:12px;min-height:46px;display:flex;align-items:center;justify-content:center;text-decoration:none;font-weight:600;font-size:15px;text-align:center;padding:0 8px}
+.acts .pri{background:var(--top);color:#fff;grid-column:1/-1}
+.empty{text-align:center;padding:26px 10px;color:var(--mut)}
+.empty h2{color:var(--ink);font-size:22px;margin-bottom:6px}
+/* mapa */
+#v-mapa{padding:0;height:100%;position:relative}
+.fig{position:absolute;inset:0;background:light-dark(#e8efeb,#0a1512);cursor:crosshair}
+.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+.fig text{font:600 12px Inter,sans-serif;fill:var(--ink);paint-order:stroke;stroke:light-dark(#e8efeb,#0a1512);stroke-width:4px}
+.me{animation:pu 1.6s ease-out infinite;transform-box:fill-box;transform-origin:center}
+@keyframes pu{from{opacity:.6;transform:scale(1)}to{opacity:0;transform:scale(3)}}
+.mtop{position:absolute;top:10px;left:10px;right:10px;z-index:500;display:flex;gap:8px;flex-wrap:wrap;align-items:center;pointer-events:none}
+.mtop>*{pointer-events:auto}
+.seg{display:inline-flex;background:var(--card);border-radius:99px;padding:3px;box-shadow:0 2px 10px rgba(0,0,0,.18)}
+.seg button{min-height:38px;border-radius:99px;font-size:14px;padding:0 14px}
+.seg button[aria-pressed=true]{background:var(--top);color:#fff}
+.fab{background:var(--card);border-radius:99px;min-height:44px;box-shadow:0 2px 10px rgba(0,0,0,.18);font-size:14px;display:inline-flex;align-items:center;gap:6px}
+.fab svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.hint{background:var(--card);border-radius:12px;padding:6px 10px;font-size:13px;box-shadow:0 2px 10px rgba(0,0,0,.18);width:100%}
+.sheet{position:absolute;left:10px;right:10px;bottom:10px;z-index:500;background:var(--card);border-radius:18px;padding:12px 14px;box-shadow:0 6px 24px rgba(0,0,0,.25)}
+.sheet[hidden]{display:none}
+.sheet .go{margin-top:10px;min-height:46px}
+#lmap{position:absolute;inset:0;z-index:1}
+#lmap .leaflet-tooltip{font:600 13px Inter,sans-serif}
+/* líneas */
+.ln{padding:14px}
+.lnh{display:flex;align-items:center;gap:10px}
+.badge{display:grid;place-items:center;width:40px;height:40px;border-radius:12px;color:#fff;font:800 15px "Inter Tight";flex:none}
+.meta{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:12px 0 4px}
+.meta div{background:var(--pan);border-radius:10px;padding:6px 8px;font-size:12.5px;color:var(--mut)}
+.meta b{display:block;color:var(--ink);font-size:15px;white-space:nowrap}
+.strip{display:flex;overflow-x:auto;padding:10px 2px 4px;scrollbar-width:thin}
+.sp{flex:none;display:flex;flex-direction:column;align-items:center;width:78px;position:relative;padding:0;min-height:auto;font-weight:500;border-radius:6px}
+.sp:before{content:"";position:absolute;top:9px;left:0;right:0;height:6px;background:var(--c)}
+.sp:first-child:before{left:50%}.sp:last-child:before{right:50%}
+.sp i{width:24px;height:24px;border-radius:50%;background:var(--card);border:5px solid var(--c);z-index:1}
+.sp.x i{border-width:7px;background:var(--ink)}
+.sp span{font-size:13px;line-height:1.2;text-align:center;margin-top:5px;padding:0 3px}
+.search{position:relative}
+.search input{padding-left:40px;background:var(--card);border:1.5px solid var(--line)}
+.search svg{position:absolute;left:12px;top:13px;width:20px;height:20px;fill:none;stroke:var(--mut);stroke-width:2.2;stroke-linecap:round}
+/* buses */
+.bgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:10px}
+.bc{background:var(--card);border-radius:16px;padding:8px 10px 10px;box-shadow:0 1px 2px rgba(0,40,30,.08);display:flex;flex-direction:column}
+.bc svg{width:100%;height:auto;display:block}
+.bc img{width:100%;aspect-ratio:5/3;object-fit:cover;border-radius:10px;display:block;background:var(--pan)}
+.bc .tag{display:inline-block;font-size:12.5px;font-weight:700;border-radius:6px;padding:1px 6px;margin-top:6px;background:color-mix(in srgb,var(--acc) 14%,transparent);color:var(--acc);align-self:flex-start}
+.bc .cr{font-size:12.5px;color:var(--mut);margin-top:2px;line-height:1.3}
+.bc .cr a{font-size:12.5px;min-height:0;margin:0;display:inline;color:inherit}
+.only{display:flex;align-items:center;gap:8px;font-size:14px;font-weight:600;margin-top:10px}
+.only input{width:22px;min-height:22px;accent-color:var(--top)}
+.bc .cd{font:800 20px "Inter Tight";margin-top:2px}
+.bc .nm{font-size:14px;line-height:1.3;flex:1}
+.bc .cl{font-size:13px;color:var(--mut);margin-top:4px}
+.bc a{font-size:14px;font-weight:600;color:var(--acc);margin-top:6px;min-height:32px;display:flex;align-items:center}
+.more2{width:100%;background:var(--card);border:1.5px solid var(--line);margin-top:12px}
+/* consejos */
+.tip{display:grid;grid-template-columns:40px minmax(0,1fr);gap:12px;align-items:start}
+.tip .ic{width:40px;height:40px;border-radius:12px;background:color-mix(in srgb,var(--acc) 14%,transparent);display:grid;place-items:center;color:var(--acc)}
+.tip svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.tip h3{font-size:16px;margin-top:2px}
+.tip p{margin:3px 0 0;font-size:15px}
+.toast{position:absolute;left:50%;bottom:76px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 18px;border-radius:12px;opacity:0;transition:opacity .2s;pointer-events:none;z-index:900;width:max-content;max-width:90%}
+.toast.on{opacity:1}
+@media(prefers-reduced-motion:reduce){.me{animation:none;opacity:.3}.toast{transition:none}}
+@media(prefers-reduced-motion:no-preference){.st,.card.res{animation:in .3s both}@keyframes in{from{opacity:0;transform:translateY(6px)}}}
+</style>
+<style>/* Leaflet 1.9.4 (BSD-2) */.leaflet-image-layer,.leaflet-layer,.leaflet-marker-icon,.leaflet-marker-shadow,.leaflet-pane,.leaflet-pane>canvas,.leaflet-pane>svg,.leaflet-tile,.leaflet-tile-container,.leaflet-zoom-box{position:absolute;left:0;top:0}.leaflet-container{overflow:hidden}.leaflet-marker-icon,.leaflet-marker-shadow,.leaflet-tile{-webkit-user-select:none;-moz-user-select:none;user-select:none;-webkit-user-drag:none}.leaflet-tile::selection{background:0 0}.leaflet-safari .leaflet-tile{image-rendering:-webkit-optimize-contrast}.leaflet-safari .leaflet-tile-container{width:1600px;height:1600px;-webkit-transform-origin:0 0}.leaflet-marker-icon,.leaflet-marker-shadow{display:block}.leaflet-container .leaflet-overlay-pane svg{max-width:none!important;max-height:none!important}.leaflet-container .leaflet-marker-pane img,.leaflet-container .leaflet-shadow-pane img,.leaflet-container .leaflet-tile,.leaflet-container .leaflet-tile-pane img,.leaflet-container img.leaflet-image-layer{max-width:none!important;max-height:none!important;width:auto;padding:0}.leaflet-container img.leaflet-tile{mix-blend-mode:plus-lighter}.leaflet-container.leaflet-touch-zoom{-ms-touch-action:pan-x pan-y;touch-action:pan-x pan-y}.leaflet-container.leaflet-touch-drag{-ms-touch-action:pinch-zoom;touch-action:none;touch-action:pinch-zoom}.leaflet-container.leaflet-touch-drag.leaflet-touch-zoom{-ms-touch-action:none;touch-action:none}.leaflet-container{-webkit-tap-highlight-color:transparent}.leaflet-container a{-webkit-tap-highlight-color:rgba(51,181,229,.4)}.leaflet-tile{filter:inherit;visibility:hidden}.leaflet-tile-loaded{visibility:inherit}.leaflet-zoom-box{width:0;height:0;-moz-box-sizing:border-box;box-sizing:border-box;z-index:800}.leaflet-overlay-pane svg{-moz-user-select:none}.leaflet-pane{z-index:400}.leaflet-tile-pane{z-index:200}.leaflet-overlay-pane{z-index:400}.leaflet-shadow-pane{z-index:500}.leaflet-marker-pane{z-index:600}.leaflet-tooltip-pane{z-index:650}.leaflet-popup-pane{z-index:700}.leaflet-map-pane canvas{z-index:100}.leaflet-map-pane svg{z-index:200}.leaflet-vml-shape{width:1px;height:1px}.lvml{behavior:url(#default#VML);display:inline-block;position:absolute}.leaflet-control{position:relative;z-index:800;pointer-events:visiblePainted;pointer-events:auto}.leaflet-bottom,.leaflet-top{position:absolute;z-index:1000;pointer-events:none}.leaflet-top{top:0}.leaflet-right{right:0}.leaflet-bottom{bottom:0}.leaflet-left{left:0}.leaflet-control{float:left;clear:both}.leaflet-right .leaflet-control{float:right}.leaflet-top .leaflet-control{margin-top:10px}.leaflet-bottom .leaflet-control{margin-bottom:10px}.leaflet-left .leaflet-control{margin-left:10px}.leaflet-right .leaflet-control{margin-right:10px}.leaflet-fade-anim .leaflet-popup{opacity:0;-webkit-transition:opacity .2s linear;-moz-transition:opacity .2s linear;transition:opacity .2s linear}.leaflet-fade-anim .leaflet-map-pane .leaflet-popup{opacity:1}.leaflet-zoom-animated{-webkit-transform-origin:0 0;-ms-transform-origin:0 0;transform-origin:0 0}svg.leaflet-zoom-animated{will-change:transform}.leaflet-zoom-anim .leaflet-zoom-animated{-webkit-transition:-webkit-transform .25s cubic-bezier(0,0,.25,1);-moz-transition:-moz-transform .25s cubic-bezier(0,0,.25,1);transition:transform .25s cubic-bezier(0,0,.25,1)}.leaflet-pan-anim .leaflet-tile,.leaflet-zoom-anim .leaflet-tile{-webkit-transition:none;-moz-transition:none;transition:none}.leaflet-zoom-anim .leaflet-zoom-hide{visibility:hidden}.leaflet-interactive{cursor:pointer}.leaflet-grab{cursor:-webkit-grab;cursor:-moz-grab;cursor:grab}.leaflet-crosshair,.leaflet-crosshair .leaflet-interactive{cursor:crosshair}.leaflet-control,.leaflet-popup-pane{cursor:auto}.leaflet-dragging .leaflet-grab,.leaflet-dragging .leaflet-grab .leaflet-interactive,.leaflet-dragging .leaflet-marker-draggable{cursor:move;cursor:-webkit-grabbing;cursor:-moz-grabbing;cursor:grabbing}.leaflet-image-layer,.leaflet-marker-icon,.leaflet-marker-shadow,.leaflet-pane>svg path,.leaflet-tile-container{pointer-events:none}.leaflet-image-layer.leaflet-interactive,.leaflet-marker-icon.leaflet-interactive,.leaflet-pane>svg path.leaflet-interactive,svg.leaflet-image-layer.leaflet-interactive path{pointer-events:visiblePainted;pointer-events:auto}.leaflet-container{background:#ddd;outline-offset:1px}.leaflet-container a{color:#0078a8}.leaflet-zoom-box{border:2px dotted #38f;background:rgba(255,255,255,.5)}.leaflet-container{font-family:"Helvetica Neue",Arial,Helvetica,sans-serif;font-size:12px;font-size:.75rem;line-height:1.5}.leaflet-bar{box-shadow:0 1px 5px rgba(0,0,0,.65);border-radius:4px}.leaflet-bar a{background-color:#fff;border-bottom:1px solid #ccc;width:26px;height:26px;line-height:26px;display:block;text-align:center;text-decoration:none;color:#000}.leaflet-bar a,.leaflet-control-layers-toggle{background-position:50% 50%;background-repeat:no-repeat;display:block}.leaflet-bar a:focus,.leaflet-bar a:hover{background-color:#f4f4f4}.leaflet-bar a:first-child{border-top-left-radius:4px;border-top-right-radius:4px}.leaflet-bar a:last-child{border-bottom-left-radius:4px;border-bottom-right-radius:4px;border-bottom:none}.leaflet-bar a.leaflet-disabled{cursor:default;background-color:#f4f4f4;color:#bbb}.leaflet-touch .leaflet-bar a{width:30px;height:30px;line-height:30px}.leaflet-touch .leaflet-bar a:first-child{border-top-left-radius:2px;border-top-right-radius:2px}.leaflet-touch .leaflet-bar a:last-child{border-bottom-left-radius:2px;border-bottom-right-radius:2px}.leaflet-control-zoom-in,.leaflet-control-zoom-out{font:bold 18px 'Lucida Console',Monaco,monospace;text-indent:1px}.leaflet-touch .leaflet-control-zoom-in,.leaflet-touch .leaflet-control-zoom-out{font-size:22px}.leaflet-control-layers{box-shadow:0 1px 5px rgba(0,0,0,.4);background:#fff;border-radius:5px}.leaflet-control-layers-toggle{background-image:url(images/layers.png);width:36px;height:36px}.leaflet-retina .leaflet-control-layers-toggle{background-image:url(images/layers-2x.png);background-size:26px 26px}.leaflet-touch .leaflet-control-layers-toggle{width:44px;height:44px}.leaflet-control-layers .leaflet-control-layers-list,.leaflet-control-layers-expanded .leaflet-control-layers-toggle{display:none}.leaflet-control-layers-expanded .leaflet-control-layers-list{display:block;position:relative}.leaflet-control-layers-expanded{padding:6px 10px 6px 6px;color:#333;background:#fff}.leaflet-control-layers-scrollbar{overflow-y:scroll;overflow-x:hidden;padding-right:5px}.leaflet-control-layers-selector{margin-top:2px;position:relative;top:1px}.leaflet-control-layers label{display:block;font-size:13px;font-size:1.08333em}.leaflet-control-layers-separator{height:0;border-top:1px solid #ddd;margin:5px -10px 5px -6px}.leaflet-default-icon-path{background-image:url(images/marker-icon.png)}.leaflet-container .leaflet-control-attribution{background:#fff;background:rgba(255,255,255,.8);margin:0}.leaflet-control-attribution,.leaflet-control-scale-line{padding:0 5px;color:#333;line-height:1.4}.leaflet-control-attribution a{text-decoration:none}.leaflet-control-attribution a:focus,.leaflet-control-attribution a:hover{text-decoration:underline}.leaflet-attribution-flag{display:inline!important;vertical-align:baseline!important;width:1em;height:.6669em}.leaflet-left .leaflet-control-scale{margin-left:5px}.leaflet-bottom .leaflet-control-scale{margin-bottom:5px}.leaflet-control-scale-line{border:2px solid #777;border-top:none;line-height:1.1;padding:2px 5px 1px;white-space:nowrap;-moz-box-sizing:border-box;box-sizing:border-box;background:rgba(255,255,255,.8);text-shadow:1px 1px #fff}.leaflet-control-scale-line:not(:first-child){border-top:2px solid #777;border-bottom:none;margin-top:-2px}.leaflet-control-scale-line:not(:first-child):not(:last-child){border-bottom:2px solid #777}.leaflet-touch .leaflet-bar,.leaflet-touch .leaflet-control-attribution,.leaflet-touch .leaflet-control-layers{box-shadow:none}.leaflet-touch .leaflet-bar,.leaflet-touch .leaflet-control-layers{border:2px solid rgba(0,0,0,.2);background-clip:padding-box}.leaflet-popup{position:absolute;text-align:center;margin-bottom:20px}.leaflet-popup-content-wrapper{padding:1px;text-align:left;border-radius:12px}.leaflet-popup-content{margin:13px 24px 13px 20px;line-height:1.3;font-size:13px;font-size:1.08333em;min-height:1px}.leaflet-popup-content p{margin:17px 0;margin:1.3em 0}.leaflet-popup-tip-container{width:40px;height:20px;position:absolute;left:50%;margin-top:-1px;margin-left:-20px;overflow:hidden;pointer-events:none}.leaflet-popup-tip{width:17px;height:17px;padding:1px;margin:-10px auto 0;pointer-events:auto;-webkit-transform:rotate(45deg);-moz-transform:rotate(45deg);-ms-transform:rotate(45deg);transform:rotate(45deg)}.leaflet-popup-content-wrapper,.leaflet-popup-tip{background:#fff;color:#333;box-shadow:0 3px 14px rgba(0,0,0,.4)}.leaflet-container a.leaflet-popup-close-button{position:absolute;top:0;right:0;border:none;text-align:center;width:24px;height:24px;font:16px/24px Tahoma,Verdana,sans-serif;color:#757575;text-decoration:none;background:0 0}.leaflet-container a.leaflet-popup-close-button:focus,.leaflet-container a.leaflet-popup-close-button:hover{color:#585858}.leaflet-popup-scrolled{overflow:auto}.leaflet-oldie .leaflet-popup-content-wrapper{-ms-zoom:1}.leaflet-oldie .leaflet-popup-tip{width:24px;margin:0 auto}.leaflet-oldie .leaflet-control-layers,.leaflet-oldie .leaflet-control-zoom,.leaflet-oldie .leaflet-popup-content-wrapper,.leaflet-oldie .leaflet-popup-tip{border:1px solid #999}.leaflet-div-icon{background:#fff;border:1px solid #666}.leaflet-tooltip{position:absolute;padding:6px;background-color:#fff;border:1px solid #fff;border-radius:3px;color:#222;white-space:nowrap;-webkit-user-select:none;-moz-user-select:none;-ms-user-select:none;user-select:none;pointer-events:none;box-shadow:0 1px 3px rgba(0,0,0,.4)}.leaflet-tooltip.leaflet-interactive{cursor:pointer;pointer-events:auto}.leaflet-tooltip-bottom:before,.leaflet-tooltip-left:before,.leaflet-tooltip-right:before,.leaflet-tooltip-top:before{position:absolute;pointer-events:none;border:6px solid transparent;background:0 0;content:""}.leaflet-tooltip-bottom{margin-top:6px}.leaflet-tooltip-top{margin-top:-6px}.leaflet-tooltip-bottom:before,.leaflet-tooltip-top:before{left:50%;margin-left:-6px}.leaflet-tooltip-top:before{bottom:0;margin-bottom:-12px;border-top-color:#fff}.leaflet-tooltip-bottom:before{top:0;margin-top:-12px;margin-left:-6px;border-bottom-color:#fff}.leaflet-tooltip-left{margin-left:-6px}.leaflet-tooltip-right{margin-left:6px}.leaflet-tooltip-left:before,.leaflet-tooltip-right:before{top:50%;margin-top:-6px}.leaflet-tooltip-left:before{right:0;margin-right:-12px;border-left-color:#fff}.leaflet-tooltip-right:before{left:0;margin-left:-12px;border-right-color:#fff}@media print{.leaflet-control{-webkit-print-color-adjust:exact;print-color-adjust:exact}}</style>
+</head>
+<body>
+<div class="app">
+ <header class="bar">
+  <div class="logo" aria-hidden="true"><svg width="24" height="24" viewBox="0 0 24 24"><circle cx="6" cy="18" r="3" fill="#ff6f59"/><circle cx="18" cy="6" r="3" fill="#00463c"/><path d="M6 15V10a4 4 0 0 1 4-4h5" stroke="#00463c" stroke-width="2.4" fill="none" stroke-linecap="round"/></svg></div>
+  <div class="tt"><h1>Ruta Lima</h1><p>Línea 1 · Metropolitano · buses</p></div>
+  <button type="button" id="big" aria-pressed="false" title="Letra grande" aria-label="Letra grande">Aa</button>
+ </header>
+
+ <main id="main">
+  <!-- RUTA -->
+  <section class="view" id="v-ruta">
+   <form class="card" id="f" autocomplete="off">
+    <div class="fields">
+     <span class="pin o" aria-hidden="true"></span><input id="o" list="dl" placeholder="¿Desde dónde?" aria-label="Desde" required>
+     <button type="button" class="swap" id="sw" aria-label="Intercambiar origen y destino">⇅</button>
+     <span class="dots" aria-hidden="true"></span><span></span>
+     <span class="pin d" aria-hidden="true"></span><input id="d" list="dl" placeholder="¿A dónde vas?" aria-label="Hasta" required>
+    </div>
+    <datalist id="dl"></datalist>
+    <div class="chips">
+     <button type="button" id="gps"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg>Mi ubicación</button>
+     <button type="button" id="adr"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6"/><path d="m20 20-4-4"/></svg>Buscar dirección</button>
+     <button type="button" id="pick"><svg viewBox="0 0 24 24"><path d="M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/></svg>Marcar en el mapa</button>
+    </div>
+    <p class="msg" id="locmsg">Escribe una estación, lugar, distrito o dirección, o usa tu ubicación.</p>
+    <details class="more">
+     <summary>Hora de salida (para avisos de horario y hora punta)</summary>
+     <div class="row">
+      <div><label class="l" for="h">Hora de salida</label><input id="h" type="time"></div>
+      <div><label class="l" for="dia">Día</label><select id="dia"><option value="lv">Lunes a viernes</option><option value="s">Sábado</option><option value="d">Domingo / feriado</option></select></div>
+     </div>
+    </details>
+    <div class="prefs" role="radiogroup" aria-label="Prefiero">
+     <label><input type="radio" name="p" value="0" checked><span>Más rápido</span></label>
+     <label><input type="radio" name="p" value="1"><span>Menos transbordos</span></label>
+     <label><input type="radio" name="p" value="2"><span>Más barato</span></label>
+     <label><input type="radio" name="p" value="3"><span>Caminar menos</span></label>
+    </div>
+    <button class="go" type="submit">Buscar ruta</button>
+   </form>
+   <div id="it"></div>
+   <div id="recw"><p class="sec">Recientes</p><div class="rec" id="rec"></div></div>
+  </section>
+
+  <!-- MAPA -->
+  <section class="view" id="v-mapa" hidden>
+   <div class="fig" id="map" role="img" aria-label="Mapa de la Línea 1 y el Metropolitano"><svg id="msvg"></svg></div>
+   <div class="mtop">
+    <span class="seg" role="group" aria-label="Qué marca el toque"><button type="button" id="mo" aria-pressed="true">Origen</button><button type="button" id="md" aria-pressed="false">Destino</button></span>
+    <button type="button" class="fab" id="gps2"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg>Mi ubicación</button>
+    <div class="hint" id="mapnote">Toca el mapa para marcar tu origen y luego tu destino.</div>
+   </div>
+   <div class="sheet" id="sheet" hidden></div>
+  </section>
+
+  <!-- LÍNEAS -->
+  <section class="view" id="v-lineas" hidden>
+   <div class="search"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6"/><path d="m20 20-4-4"/></svg><input id="q" placeholder="Buscar estación" aria-label="Buscar estación"></div>
+   <p class="msg">Toca una estación para ir hasta ella. Los puntos gruesos tienen conexión con la otra línea.</p>
+   <div id="lines"></div>
+  </section>
+
+  <!-- BUSES -->
+  <section class="view" id="v-buses" hidden>
+   <div class="search"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6"/><path d="m20 20-4-4"/></svg><input id="bq" placeholder="Código o nombre: 1057, Santa Catalina…" aria-label="Buscar ruta de bus"></div>
+   <p class="msg"><span id="bn"></span>. Busca por el código o el nombre que ves en el letrero del bus. Los dibujos muestran el letrero y el color que indica su apodo (la roja, la azul…); las que tienen foto real van primero.</p>
+   <label class="only"><input type="checkbox" id="bf"> Solo rutas con foto real</label>
+   <div class="bgrid" id="bt"></div>
+   <button type="button" class="more2" id="bmore" hidden>Mostrar más rutas</button>
+   <p class="msg">Fuente: directorio no oficial <a href="https://infotransportenlima.blogspot.com/2025/02/lista-rutas-regulares-2025.html">Transporte urbano en Lima y Callao</a> (marzo de 2026), basado en las rutas autorizadas por la ATU. No publica recorridos, por eso estos buses no entran en el cálculo de rutas: confirma el recorrido en el paradero o en la <a href="https://www.gob.pe/atu">ATU</a>.</p>
+  </section>
+
+  <!-- CONSEJOS -->
+  <section class="view" id="v-consejos" hidden>
+   <p class="msg" style="margin-top:0">Lo que más piden los usuarios en las encuestas de Lima Cómo Vamos y la ATU: saber qué ruta tomar, cuánto cuesta y viajar más seguros.</p>
+   <div class="card"><div class="tip"><span class="ic"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></span><div><h3>Evita la hora punta</h3><p>De 6:30 a 9:30 y de 17:30 a 20:30 todo va lleno. Si puedes, sal 20 a 30 min antes. La app te avisa si tu hora es punta o si la línea ya cerró.</p></div></div></div>
+   <div class="card"><div class="tip"><span class="ic"><svg viewBox="0 0 24 24"><path d="M12 3 4 6v6c0 5 3.5 8 8 9 4.5-1 8-4 8-9V6z"/></svg></span><div><h3>Viaja seguro</h3><p>Celular guardado en puertas y transbordos, mochila adelante, de noche estaciones iluminadas. Comparte tu ruta por WhatsApp. Emergencias: Policía 105.</p></div></div></div>
+   <div class="card"><div class="tip"><span class="ic"><svg viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="12" rx="2"/><path d="M3 10h18"/></svg></span><div><h3>Tarjetas y pasajes</h3><p>Línea 1: S/ 1.50 con su tarjeta. Metropolitano: S/ 3.20 con tarjeta Metropolitano o Lima Pass, alimentadores incluidos. Buses tradicionales: aprox. S/ 1.50 a S/ 3.00 en efectivo o Yape según la empresa.</p></div></div></div>
+   <div class="card"><div class="tip"><span class="ic"><svg viewBox="0 0 24 24"><circle cx="12" cy="5" r="2"/><path d="M12 8v6M8 21l4-7 4 7M7 11h10"/></svg></span><div><h3>Accesibilidad</h3><p>La Línea 1 tiene ascensores y escaleras mecánicas. El Metropolitano tiene embarque a nivel y rampas. Asientos reservados para embarazadas, adultos mayores y personas con discapacidad.</p></div></div></div>
+   <div class="card"><div class="tip"><span class="ic"><svg viewBox="0 0 24 24"><path d="M4 19V8l8-4 8 4v11"/><path d="M9 19v-6h6v6"/></svg></span><div><h3>Medio pasaje</h3><p>Escolares y universitarios pagan tarifa preferencial con su tarjeta personalizada; tramítala en los puntos de atención de cada sistema.</p></div></div></div>
+   <p class="sec">Sobre los datos</p>
+   <p class="msg" style="margin-top:0">Referenciales a diciembre de 2026. Solo incluye servicios en operación: Línea 1 y Metropolitano (troncal Naranjal – Matellini y ramal Centro). No incluye la Línea 2 ni la ampliación norte del Metropolitano, que aún no operan completas, ni los corredores complementarios. Ubicación de estaciones: OpenStreetMap. Fotos de buses: Wikimedia Commons, con el autor y la licencia en cada foto. Tiempos y pasajes estimados. Verifica en <a href="https://www.gob.pe/atu">ATU</a>, <a href="https://www.lineauno.pe">Línea 1</a> y <a href="https://www.limacomovamos.org">Lima Cómo Vamos</a>.</p>
+  </section>
+ </main>
+
+ <nav class="tabs" aria-label="Secciones">
+  <a href="#ruta" data-tab="ruta"><svg viewBox="0 0 24 24"><circle cx="6" cy="18" r="2.5"/><circle cx="18" cy="6" r="2.5"/><path d="M8.5 18H15a3 3 0 0 0 0-6H9a3 3 0 0 1 0-6h6.5"/></svg>Ruta</a>
+  <a href="#mapa" data-tab="mapa"><svg viewBox="0 0 24 24"><path d="m3 6 6-3 6 3 6-3v15l-6 3-6-3-6 3z"/><path d="M9 3v15M15 6v15"/></svg>Mapa</a>
+  <a href="#lineas" data-tab="lineas"><svg viewBox="0 0 24 24"><rect x="6" y="3" width="12" height="14" rx="3"/><path d="M6 11h12M9 21l1.5-4M15 21l-1.5-4"/><circle cx="9.5" cy="14" r=".6"/><circle cx="14.5" cy="14" r=".6"/></svg>Líneas</a>
+  <a href="#buses" data-tab="buses"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="12" rx="2"/><path d="M3 11h18M8 5v6M14 5v6"/><circle cx="7.5" cy="18.5" r="1.5"/><circle cx="16.5" cy="18.5" r="1.5"/></svg>Buses</a>
+  <a href="#consejos" data-tab="consejos"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.5"/></svg>Consejos</a>
+ </nav>
+ <div class="toast" id="toast" role="status"></div>
+</div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script>
+{
+/* ---------- DATOS ---------- */
+const BUSDATA=`
+1001|Ruta Verde (sin operación) · Surco – San Isidro
+1003|La 9 (Santa Rosa de las Américas)
+1004|Las amarillas / La San Ignacio (Etrasilsa)
+1005|La 13 (Santa Cruz)
+1006|La C / La celeste (Impulsa Progreso)
+1007|La 87-B / La Amancaes (Etamsa)
+1008|La 3 (Grupo Express / Realidad Express del Perú 03)
+1009|La 6 / La Punchauca (Etcipsa)
+1010|La 46-B / La Ramón Castilla (ETMRCSA)
+1011|La 47 (Translima)
+1012|La B (Estunsac)
+1013|La 18 (Translima)
+1014|La 14 de junio
+1015|La M-G (Etmigrasa)
+1016|El Anconero (La Buena Estrella)
+1017|El Anconero (Novobus)
+1018|Emptonsa
+1019|La P (Palmari)
+1020|La C (Santa Luzmila)
+1021|La F (El Rápido)
+1022|Norcom
+1023|La B (Nueva América)
+1024|La A (Norlima)
+1025|La 73-B (Etupsa)
+1026|La S-2 (Emtessa)
+1027|La 60-C
+1028|La B (Etraserpisa)
+1029|La Alipio
+1030|La San Diego
+1031|La 29 (Translima)
+1032|La A (Translicsa)
+1033|La C (Deluxe)
+1034|La 36 (Eitsa)
+1035|La Bala
+1036|El Bajopontino
+1037|La B (Translicsa)
+1038|La 28 / La 504
+1039|La 117
+1040|La S-C (San Ignacio)
+1041|La 41 (Santa Rosa Jicamarca)
+1042|La 75-A (Las Águilas)
+1043|La 40 (Cuarenta Integrada)
+1044|La 104
+1045|La 52-C (Etusa)
+1046|La S-B
+1047|La 10-A (Etrascpsa)
+1048|Etdesa
+1049|Etcisa
+1050|La R-I (Lobito)
+1051|La 52-J (Etusa)
+1052|La H-A (Huáscar)
+1053|La H (Sur Lima)
+1054|La E (Etul4sa)
+1055|La 31
+1056|La P (Arco Iris)
+1057|La 23-C (Santa Catalina)
+1058|La R-28 (Huáscar)
+1059|La 23-B (Santa Catalina)
+1060|La 8 (Etsosa)
+1061|La M-1 (Preferencial M1)
+1062|La M-1 (Cuatro Suyos)
+1063|La M (Los Magníficos)
+1064|La 49 (Santa Rosa Jicamarca)
+1065|La 91 (Nuevo Horizonte)
+1066|La HCT (Huaycanero)
+1067|Peralitos
+1068|La HGK (Huaycanero)
+1069|Chosicano azul (Ricardo Palma)
+1070|Etbronsa
+1071|La I-C (Copacabana)
+1072|Etusmpsa
+1073|La B (Sagrado Corazón)
+1074|La B / La 112 (Miraflores – Monterrico)
+1075|La 51 (San Juan Bautista)
+1076|La 14 de mayo / Los Leones (Huaycanero)
+1077|La H (Huaycanero)
+1078|La 63
+1079|Etusmpsa (Huaycanero)
+1080|La HCT (Turismo Huaycán)
+1081|Huaycanero rojo (Urbano Huaycán)
+1082|La B (Angamos)
+1083|Huaycanero naranja (Sin Fronteras)
+1084|La 91 (Santo Cristo)
+1085|Chosicano verde (Santa Eulalia)
+1086|Etramsmsa
+1087|La 52-T (Etusa)
+1088|La Renacimiento
+1089|La 24 (ATCR)
+1090|La C (Chama)
+1091|La 160
+1092|La San Genaro
+1093|La I (1 de junio)
+1094|La Etusa
+1095|La 57 (La Norteamericana)
+1096|La B / La Banchero (Lubarsa)
+1097|La 10-E (Etrascpsa)
+1098|La 8 / La L (Etul4sa)
+1099|La 9 / La Banchero (Lubarsa)
+1100|La P (Etul4sa)
+1107|La C / Etmosac (Transportes Montenegro)
+1108|La 23-A (Santa Catalina)
+1109|La 25 (Eteusa)
+1110|La G (Chama)
+1111|La 73-A (Etupsa)
+1112|Red Lima Móvil
+1113|Translima
+1114|La D-2 (Etrapersac)
+1115|La A (Etepsa)
+1116|La A (Etersac)
+1117|La Tablada
+1118|La U (Urano Tours)
+1119|La D (ATCR)
+1120|La 190 (Real Star)
+1121|La A (Línea 3)
+1122|La 6 (Lapso)
+1123|La A (Chama)
+1124|Expreso Tablada
+1125|La Cora Cora
+1126|Villa Alejandro
+1127|La Zevallos
+1128|La G / La 65
+1129|La San Juan de Dios (Etsajudsa)
+1130|Emptonsa
+1131|La D (Vipusa)
+1132|El Urbanito
+1133|La Etmarsa
+1134|La A (Etsesac)
+1135|La 105 (Mariscal Castilla)
+1136|La 120 (Nueva Unión)
+1137|La San Antonio
+1138|La Chim Pum Callao / La Pequeña Lulú
+1139|La Uvita
+1140|Combi Lima – Callao (Emiscasa)
+1141|La Etfocamsa
+1142|La Proyecto 7
+1143|La 524 (Gruplan)
+1144|La N-G / La Gambetta
+1145|La Transcallao
+1146|La San Benito de Palermo / Lima – La Punta (Etsabepsa)
+1147|La Colonial
+1148|Combi Lima – Callao (Waylluy)
+1149|Combi Puerto Nuevo (Waylluy)
+1150|La 102
+1151|La Etpevesa
+1152|La Liventur
+1153|La Etrasilsa
+1154|Consorcio Briza
+1155|La Holrex / La Orión
+1156|La Reynoso
+1157|La Sol y Mar
+1158|Combi Lima – Ventanilla (SIT)
+1159|La 21 (Translima)
+1160|La O-P (Chim Pum Callao)
+1161|La 89
+1162|Consorcio Briza
+1163|La S-V (Consorcio Avagon)
+1164|La CTCJ (Corazón de Jesús)
+1165|Consorcio Briza / La Orión
+1166|La V-B (Vía Bus)
+1167|Consorcio Briza
+1168|El Anconero / La Nueva Estrella
+1169|La J-V (Mar y Tierra / Etcimatisa)
+1170|La 93 (La PASA)
+1171|La D-C / La S-B (El Álamo / Cosbasa)
+1172|La B (Etunijesa)
+1173|La 9-V (Santa Rosa de Lima)
+1174|La D-1 (Cilap)
+1175|La P (Pegaso Express)
+1176|La 6 / La 6-M / La Collique (Evipusa)
+1177|La 2 (Cruz del Centro)
+1178|La E (La Encantada)
+1179|El Anconero / La Sesosa
+1180|La A (Nueva América)
+1181|La 70
+1182|La V
+1183|La A (Urano Tours)
+1184|La B-39 / La Edilberto Ramos / La C (Etersac)
+1185|Los Chinos / La A (Etuchisac)
+1187|La Nazareno
+1189|La 35-B (Etinsa)
+1190|La azul / La Estirsa (Inversiones El Rápido)
+1191|La 35-A (Excelentes Unidos)
+1192|La Santa Clara (Etissa)
+1193|La 148 (Etvircosa)
+1194|La B / Evifasa B
+1195|La 42 / El Rápido
+1196|La A (Cruz del Centro)
+1197|La 44-A (Etradijusa)
+1199|La 36
+1200|La 9-A (17 de noviembre)
+1203|La San Germán / La C / La 128 (TISGSA)
+1204|La 2-H (Huancayo City)
+1205|La E (Niño Emanuel)
+1207|La C-1 (La Huayrona)
+1210|La San Felipe Express
+1214|La 32-A (Etvasa)
+1218|El Chosicano rojo / Lima – Chosica (Etyslchsa)
+1219|La B (Vargasant)
+1220|Los Peralitos
+1221|La 20
+1222|La 19-N (Gocarive 19)
+1223|La 129-B (Pesqueros)
+1224|La 19
+1225|La C / La 1 / Los Celestes (Etalexsa)
+1226|La 71-B (Etcapsa)
+1227|La verde (Etsamigsa)
+1228|La H / La Z (Santa Rosa de Lima – Huaycán)
+1229|La M / La Próceres
+1230|La 3 / La Fénix 2000 / La 3 Huáscar
+1231|La 35 / La Machu Picchu
+1232|La A / La Translicsa
+1233|La P-1 (San Pedro de Pamplona)
+1234|La W
+1235|La S / La Salamanca Parral (Etspsa)
+1236|La 40 / La roja (Etsafrasa)
+1237|La 5 / El Rápido
+1238|La C / Los azules (San Felipe Express)
+1239|La C / La Celeste / Los Chinos (Etuchisa)
+1240|La A (Vipusa)
+1241|La C / La Celeste (Roluesa)
+1242|La C / La Celeste (Nuevo Perú)
+1243|La C / La Roja (El Rápido)
+1244|La 73-1 (Etupsa)
+1245|La San Judas Tadeo
+1246|La C / La Celeste (Etsibosa)
+1247|La G (Sur Express)
+1248|La C / La Celeste (Real Star)
+1249|La 15-C / La Salvador (Etsssac)
+1250|La L (Lapso)
+1251|La B / Los Chocolates / La San José (Etsajosa)
+1252|La San Judas Tadeo
+1253|La A / La Guadulfo Silva / La San Bartolo (Etgusicsa)
+1254|La B / La Guadulfo Silva / La Pucusana (Etgusicsa)
+1255|La Etcapesa
+1256|La Z-1 (Millenium)
+1257|La 26 de mayo
+1258|La 57 / La A-1 (Las Flores)
+1259|La S-2-C (Nueva Estrella)
+1260|El Lorito (El Polo)
+1261|La Covida (Etfvsa)
+1262|La 41
+1263|La P (Señor de Pachacamilla / Etmispsa)
+1264|La Monterrico (Etmimsa)
+1265|La S (Hogar Tours)
+1266|La J-V (Lima Express)
+1267|La V (Expreso Santa Anita)
+1268|Combi Ate – Callao (El Álamo)
+1269|La X-37 (Excelentes Unidos)
+1270|La S (Consorcio Angamos)
+1271|La California 2000
+1272|La 22
+1273|Transportes Ijecorpjyl
+1274|Transportes Toro
+1275|La R (Grupo Diez)
+1276|La S (Star Tours)
+1277|La California Siglo XXI
+1278|La 505 (Consorcio Línea 3)
+1279|La 505 (Trans y Service Canadá)
+1280|Los moraditos / La Génesis (Inversiones Génesis)
+1281|La 15 (Trans y Service Canadá)
+1282|La D (Etraserpisa)
+1283|Las Flores 18 / La 18 (Grupo Express del Perú)
+1284|La 33
+1285|La 129-A (Transportes Pesqueros)
+1286|La C (Transportes Huáscar)
+1287|El Tigrillo
+1288|La 19 (Etuvisa)
+1289|La Starlet
+1290|La 32-B (Etvasa)
+1291|La S / La HRE / La Orión (Holding Real Express)
+1292|Turismo California Siglo XXI
+1293|La C / La Orión (Holding Real Express)
+1294|La S / La Orión (Holding Real Express)
+1295|La Milán (Turismo Eureks)
+1296|La C / La Orión (Holding Real Express)
+1297|La G / La Orión (Holding Real Express)
+1298|La 30 / La Orión (Holding Real Express)
+1299|La G (Galilea Express)
+1300|La B / La Roma B (Roma Internacional)
+1301|El Chama Blanco (Etrapersac)
+1302|La 12 (Transportes Huáscar)
+1303|La V (Nueva Lima)
+1304|La C-T-I (Corporación de Transportes Interurbano)
+1305|La 71-A (Etcapsa)
+1306|La J (Puente Piedra)
+1307|Transportes California
+1308|La P (Pegaso Express)
+1309|La S / La Orión (Holding Real Express)
+1310|La 19-B / La Orión (Holding Real Express)
+1311|La 21 / La Orión (Holding Real Express)
+1312|La 20 (Etranslamar)
+1313|Los morados (Etsmarsa)
+1314|La 36 (Transcastel)
+1315|La 37 / La Orión (Holding Real Express)
+1316|La A / La Roma A (Roma Internacional)
+1317|La C-T-I (Corporación de Transportes Interurbano)
+1318|Consorcio Salamanca
+1319|El Chosicano (Pachacútec Internacional)
+1320|La Laderas (Laderas de Chillón)
+1321|La Santa Rosa de Quives
+1322|La L (Manuel Pardo)
+1323|La Ch / La Z (Etransppisa)
+1324|La Z-1
+1325|La Z (Lomas de Zapallal / Lodeza)
+1326|La T (El Rápido Inversiones)
+1326-X|Aerodirecto Terminal Norte
+1327|El Retablo
+1328|La Ensenada (Etechsa)
+1329|La 26 (Los Jilgueros)
+1330|Consorcio Gómez
+1331|Ñaña – Vallecito
+1332|Pachacútec – Pasamayo
+1333|Santa Rosa – Zapallal
+1334|Musa – Cieneguilla
+1335|La San Felipe / Los Azules (Inversiones San Felipe)
+1336|La F / La Norlima (Etnolsa)
+1337|La J-C
+1338|La O / Consorcio Vía / La Daewoo
+1339|La Etbosa
+1340|La Triunfo (Etsutrisa)
+1341|La 41 (Santa Rosa de Jicamarca)
+1342|La A-1 (Vara)
+1343|La D (Negociaciones Santa Anita)
+1344|La C (Negociaciones Santa Anita)
+1345|La C / La 5 Estrellas (Etracesa)
+1346|La Z-A (Nuevo San Juan)
+1347|La 102
+1348|La Jerrbus (Etjbsac)
+1349|La Becami
+1350|La Urano Tours
+1351|La Varant
+1352|La B-1 (Nuevo Amanecer)
+1353|La D / La H2 / ETH-2
+1354|La 119 (El Triunfo)
+1355|La verde / La Cruz de Nazareno
+1356|La N (Premier El Nazareno)
+1357|La A-1 (Etranscosa)
+1358|La azul / La Molinero Express (Etrumesa)
+1359|La C (ATCR)
+1360|La G / La Musa (Etramusa)
+1361|La B-1 (Nuevo Amanecer)
+1362|La 101 (Rimarz)
+1375|REZNA (Hermanos Galindo)
+1376|La 30 (José Olaya)
+1377|La 8 (Translima)
+1380|La 12 (Emtratasa)
+1381|La 12 / La A-1 (Etusa)
+1388|Los rojitos (San Pedro de Pamplona)
+1391|La 41 / La San Juanito
+1394|REZNA (Etsdesa)
+1395|La L (Los Laureles de Manchay)
+1396|La 6-B (Turismo Márquez)
+1397|REZNA (Rshedi)
+1399|La J (San Juanito)
+1413|La 64 / La Corazón Valiente (Etracovasa)
+1417|REZNA (Transpimesac)
+1418|REZNA (Tinesa)
+1421|La L-1 (Latinoamérica)
+1422|La S (San Antonio)
+1423|La S-J / Los verdes (San José)
+1424|La C (Etrosmasac)
+1425|La Comas Express (Esticosa)
+1426|La Liventur
+1430|La 78 (Integración San Felipe)
+1431|La 4-S
+1432|La Líder
+1434|La Levtsa
+1435|La C (Nueva América)
+1435-X|Aerodirecto Norte
+1436|La Collique / Los azules (Etssacocsac)
+1437|La Haydée / La Tahuantinsuyo
+1438|La J-V (Sol y Mar)
+1439|La Ramón Castilla
+1440|Consorcio Briza
+1441|Consorcio Briza
+1442|La P (Avagon)
+1443|La California
+1444|La Uvita
+1445|La B-G (Avagon)
+1446|La 87-C-1 (Cruz de Motupe)
+1447|La B (Etsabepsa)
+1448|La 87-C-2 (Transportes Kilmer)
+1449|El Lorito / Lorito A (Etrarsac)
+1450|El Lorito / La B-1 (Etrarsac)
+1451|La Q (La Esperanza)
+1456|Los Azules (Vencasa)
+1457|La Aries
+1461|La J (Emjupasa)
+1462|La Huandoy / La H / La 27
+1463|La L / La 108 (Etcosa)
+1465|La 27 / La Guadulfo Silva (Etgusicsa)
+1466|La San Judas Tadeo
+1468|La C (Vipusa)
+1469|La A / Evifasa A
+1470|La 49 (Rumisac)
+1471|El Triángulo (Lipetsa)
+1472|La A (Etsosac)
+1473|La 80 (Etecsa)
+1474|La 48 (Chabaquito)
+1475|La 94 / La Colonial (Etcolsa)
+1476|La 47 / La Sol de Oro (Etsosac)
+1477|La 505 (Vishenzo Company)
+1480|El Chosicano verde (Etrescovissa)
+1481|La 50 (San Sebastián)
+1482|La S (Aquarius)
+1483|La 22 (Unidad de Villa)
+1490|La S-1 (Emtessa)
+1491|La S (Consorcio Salamanca)
+1492|La M (Salvador)
+1493|La 10-A (Etcapsa)
+1494|La 78 (San Felipe)
+`;
+const LINES=[
+ {id:"L1",name:"Línea 1",tipo:"Metro (tren eléctrico)",c:"#00954a",fare:1.50,wait:5,h:[6,22],acc:"Ascensores y escaleras mecánicas en todas las estaciones",card:"Tarjeta Línea 1",min:2.1,
+  segs:[["Villa El Salvador","Parque Industrial","Pumacahua","Villa María","María Auxiliadora","San Juan","Atocongo","Jorge Chávez","Ayacucho","Cabitos","Angamos","San Borja Sur","La Cultura","Arriola","Gamarra","Miguel Grau","El Ángel","Presbítero Maestro","Caja de Agua","Pirámide del Sol","Los Jardines","Los Postes","San Carlos","San Martín","Santa Rosa","Bayóvar"]],
+  co:[[[-12.20695,-76.93352],[-12.19595,-76.94014],[-12.18235,-76.94688],[-12.16879,-76.95061],[-12.16076,-76.9566],[-12.15669,-76.96525],[-12.15086,-76.97949],[-12.14259,-76.99101],[-12.13486,-76.99686],[-12.12686,-77.00028],[-12.11036,-77.00038],[-12.10069,-77.00176],[-12.08673,-77.00378],[-12.07473,-77.01111],[-12.06528,-77.01238],[-12.05453,-77.01306],[-12.04609,-77.00976],[-12.04147,-77.0119],[-12.02773,-77.0112],[-12.0181,-77.00279],[-12.00677,-77.00549],[-11.99606,-77.01001],[-11.98495,-77.00678],[-11.97473,-77.00013],[-11.96827,-76.99365],[-11.95957,-76.98744]]]},
+ {id:"MET",name:"Metropolitano",tipo:"Bus rápido (BRT)",c:"#1d4ea0",fare:3.20,wait:4,h:[5,23],acc:"Embarque a nivel y rampas; algunas estaciones del centro con escaleras",card:"Tarjeta Metropolitano / Lima Pass",min:2.2,
+  segs:[["Naranjal","Izaguirre","Pacífico","Independencia","Los Jazmines","Tomás Valle","El Milagro","Honorio Delgado","UNI","Parque del Trabajo","Caquetá","Dos de Mayo","Quilca","España","Central","Estadio Nacional","México","Canadá","Javier Prado","Canaval y Moreyra","Aramburú","Domingo Orué","Angamos","Ricardo Palma","Benavides","28 de Julio","Plaza de Flores","Balta","Bulevar","Estadio Unión","Escuela Militar","Teodoro Cárdenas","Rosario de Villa","Matellini"],
+        ["Caquetá","Ramón Castilla","Tacna","Jirón de la Unión","Colmena","Central"]],
+  co:[[[-11.98274,-77.0586],[-11.98955,-77.05702],[-11.99488,-77.05599],[-11.99875,-77.0552],[-12.00184,-77.05482],[-12.00653,-77.05398],[-12.0113,-77.05294],[-12.01745,-77.05154],[-12.02405,-77.04911],[-12.02957,-77.04423],[-12.03653,-77.04364],[-12.04567,-77.04281],[-12.0522,-77.04226],[-12.05761,-77.04179],[-12.05773,-77.03598],[-12.06853,-77.03214],[-12.0761,-77.02922],[-12.08241,-77.02658],[-12.08935,-77.02352],[-12.09661,-77.02499],[-12.10266,-77.02733],[-12.10848,-77.02645],[-12.11321,-77.02598],[-12.11896,-77.02593],[-12.12519,-77.0242],[-12.12938,-77.02284],[-12.13594,-77.01867],[-12.14016,-77.01779],[-12.14849,-77.02014],[-12.15296,-77.01969],[-12.15952,-77.01892],[-12.16864,-77.01862],[-12.17302,-77.01511],[-12.17911,-77.00985]],
+      [[-12.03653,-77.04364],[-12.04361,-77.0421],[-12.04656,-77.03722],[-12.04848,-77.03404],[-12.05229,-77.03284],[-12.05773,-77.03598]]],
+  segMin:[2.2,2.5],segName:["troncal","ramal Centro"]}
+];
+// transbordos: [línea:estación, línea:estación, minutos a pie]
+const XF=[
+ ["L1:Miguel Grau","MET:Central",20,"Están a 2,5 km: toma un bus por la Av. Grau (unos 10 min, ~S/ 1.50) o camina unos 30 min"],
+ ["L1:La Cultura","MET:Javier Prado",20,"Están a 2,3 km: toma un bus por la Av. Javier Prado (unos 10 min, ~S/ 1.50) o camina unos 30 min"],
+ ["L1:Angamos","MET:Angamos",20,"Están a 2,8 km: toma un bus por la Av. Angamos (unos 10 min, ~S/ 1.50) o camina unos 35 min"]
+];
+// lugares y distritos: nombre, tipo, [[nodo,min a pie],...], nota
+const PL=[
+ ["Plaza de Armas de Lima","Lugar",[["MET:Jirón de la Unión",6]]],
+ ["Plaza San Martín","Lugar",[["MET:Colmena",2]]],
+ ["Mesa Redonda / Mercado Central","Lugar",[["MET:Jirón de la Unión",9]]],
+ ["Gamarra","Lugar",[["L1:Gamarra",3]]],
+ ["Parque Kennedy (Miraflores)","Lugar",[["MET:Benavides",10]]],
+ ["Larcomar","Lugar",[["MET:Benavides",14]]],
+ ["Barranco (Puente de los Suspiros)","Lugar",[["MET:Bulevar",8]]],
+ ["Estadio Nacional / Circuito Mágico del Agua","Lugar",[["MET:Estadio Nacional",4]]],
+ ["Museo de la Nación / Gran Teatro Nacional","Lugar",[["L1:La Cultura",4]]],
+ ["Plaza Norte / Gran Terminal Terrestre","Lugar",[["MET:Tomás Valle",5]]],
+ ["Mega Plaza (Independencia)","Lugar",[["MET:Naranjal",12],["MET:Independencia",10]]],
+ ["Universidad Nacional de Ingeniería (UNI)","Lugar",[["MET:UNI",3]]],
+ ["Open Plaza Atocongo","Lugar",[["L1:Atocongo",3]]],
+ ["Cementerio Presbítero Maestro","Lugar",[["L1:Presbítero Maestro",4]]],
+ ["Villa El Salvador","Distrito",[["L1:Villa El Salvador",10]]],
+ ["San Juan de Miraflores","Distrito",[["L1:San Juan",10],["L1:Atocongo",10]]],
+ ["San Juan de Lurigancho","Distrito",[["L1:San Carlos",10],["L1:Bayóvar",10]]],
+ ["Independencia","Distrito",[["MET:Independencia",8]]],
+ ["Los Olivos","Distrito",[["MET:Izaguirre",10],["MET:Naranjal",12]]],
+ ["Comas","Distrito",[["MET:Naranjal",18]],"Desde Comas usa un alimentador del Metropolitano hasta Naranjal (incluido en el pasaje con tarjeta)."],
+ ["Rímac","Distrito",[["MET:Caquetá",10]]],
+ ["Lima Cercado","Distrito",[["MET:Colmena",5],["MET:Central",5]]],
+ ["La Victoria","Distrito",[["L1:Gamarra",8],["MET:México",8]]],
+ ["Lince","Distrito",[["MET:Canadá",8]]],
+ ["San Isidro","Distrito",[["MET:Javier Prado",6],["MET:Canaval y Moreyra",6]]],
+ ["Miraflores","Distrito",[["MET:Benavides",6]]],
+ ["Surquillo","Distrito",[["MET:Angamos",8],["L1:Angamos",10]]],
+ ["San Borja","Distrito",[["L1:San Borja Sur",8],["L1:La Cultura",8]]],
+ ["Santiago de Surco","Distrito",[["L1:Cabitos",10],["L1:Ayacucho",10]]],
+ ["Barranco","Distrito",[["MET:Bulevar",6]]],
+ ["Chorrillos","Distrito",[["MET:Matellini",8],["MET:Escuela Militar",8]]],
+];
+
+/* ---------- GRAFO ---------- */
+const L=Object.fromEntries(LINES.map(l=>[l.id,l]));
+const G=new Map(),XN=new Set();
+const add=(a,b,e)=>{if(!G.has(a))G.set(a,[]);G.get(a).push({to:b,...e})};
+LINES.forEach(l=>l.segs.forEach((s,si)=>{const m=l.segMin?l.segMin[si]:l.min;s.forEach((st,i)=>{const n=l.id+":"+st;if(!G.has(n))G.set(n,[]);if(i){const p=l.id+":"+s[i-1];add(p,n,{ride:m,line:l.id,seg:si,dir:1});add(n,p,{ride:m,line:l.id,seg:si,dir:-1})}})}));
+const XNOTE=new Map();XF.forEach(([a,b,w,t])=>{add(a,b,{walk:w});add(b,a,{walk:w});XN.add(a);XN.add(b);if(t){XNOTE.set(a+"|"+b,t);XNOTE.set(b+"|"+a,t)}});
+const nm=n=>n.split(":").slice(1).join(":");
+const ln=n=>L[n.split(":")[0]];
+
+// coordenadas aproximadas de cada estación
+const CO=new Map();
+LINES.forEach(l=>l.segs.forEach((s,si)=>s.forEach((st,i)=>{if(l.co&&l.co[si])CO.set(l.id+":"+st,l.co[si][i])})));
+const km=(a,b)=>{const R=6371,r=Math.PI/180,dl=(b[0]-a[0])*r,dn=(b[1]-a[1])*r,x=Math.sin(dl/2)**2+Math.cos(a[0]*r)*Math.cos(b[0]*r)*Math.sin(dn/2)**2;return 2*R*Math.asin(Math.sqrt(x))};
+const walkMin=d=>Math.max(1,Math.round(d*1.3*1000/75)); // 1,3 por calles reales, 75 m/min
+// accesos desde un punto: las 2 estaciones más cercanas de cada línea
+function accFrom(pt){const by={};for(const [n,c] of CO){const d=km(pt,c),id=n.split(":")[0];(by[id]=by[id]||[]).push([n,d])}
+ const out=[];Object.values(by).forEach(a=>{a.sort((x,y)=>x[1]-y[1]);a.slice(0,2).forEach(([n,d])=>out.push([n,walkMin(d),d]))});
+ out.sort((a,b)=>a[2]-b[2]);return out}
+function pointOpt(pt,label){const acc=accFrom(pt),n=acc[0];let note="";
+ if(n[2]>2)note=`${label}: la estación más cercana (${nm(n[0])}, ${ln(n[0]).name}) está a ${n[2].toFixed(1)} km. Mejor toma una combi, bus o mototaxi hasta allí (unos ${Math.max(5,Math.round(n[2]*4))} min).`;
+ if(n[2]>2)acc.forEach(a=>{if(a[2]>2)a[1]=Math.max(5,Math.round(a[2]*4))+5});
+ return{acc:acc.map(a=>[a[0],a[1]]),t:"Punto",pt,note}}
+const PTS={o:null,d:null};
+const parseLL=q=>{const m=String(q).match(/(-1[12]\.\d+)\s*,\s*(-7[67]\.\d+)/);return m?[+m[1],+m[2]]:null};
+
+// opciones del buscador
+const OPTS=new Map();
+PL.forEach(p=>OPTS.set(p[0],{acc:p[2],note:p[3],t:p[1]}));
+LINES.forEach(l=>l.segs.flat().forEach(st=>{const k=st+" — "+l.name;if(!OPTS.has(k))OPTS.set(k,{acc:[[l.id+":"+st,0]],t:"Estación"})}));
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+document.getElementById("dl").innerHTML=[...OPTS].map(([k,v])=>`<option value="${esc(k)}" label="${esc(v.t)}">`).join("");
+const find=q=>{const ll=parseLL(q);if(ll){const k="Punto "+ll[0].toFixed(4)+", "+ll[1].toFixed(4);return[k,pointOpt(ll,"Punto marcado")]}
+ for(const w of ["o","d"])if(PTS[w]&&q===PTS[w][0])return PTS[w];
+ q=(q||"").trim().toLowerCase();if(!q)return null;
+ const norm=s=>s.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g,"");const nq=norm(q);
+ for(const [k,v] of OPTS)if(norm(k)===nq)return[k,v];
+ for(const [k,v] of OPTS)if(norm(k).startsWith(nq))return[k,v];
+ for(const [k,v] of OPTS)if(norm(k).includes(nq))return[k,v];return null};
+
+/* ---------- RUTEO (Dijkstra con estado por línea) ---------- */
+// pesos: [penalidad transbordo, peso pasaje, peso caminata]
+const W=[[4,0,1],[25,0,1],[6,12,1],[6,0,3]];
+function route(oAcc,dAcc,p){
+ const [tp,fw,ww]=W[p],dist=new Map(),prev=new Map(),Q=[];
+ const push=(k,c)=>{Q.push([c,k])};
+ const dset=new Map(dAcc.map(([n,w])=>[n,w]));
+ oAcc.forEach(([n,w])=>{const l=ln(n);const c=w*ww+l.wait+l.fare*fw;const k=n+"|"+l.id;if(c<(dist.get(k)??1e9)){dist.set(k,c);prev.set(k,{start:true,walk:w,board:l.id});push(k,c)}});
+ let best=null,bc=1e9;
+ while(Q.length){Q.sort((a,b)=>a[0]-b[0]);const [c,k]=Q.shift();if(c>(dist.get(k)??1e9))continue;if(c>=bc)break;
+  const [n,cur]=k.split("|");
+  if(dset.has(n)){const t=c+dset.get(n)*ww;if(t<bc){bc=t;best=k}}
+  for(const e of G.get(n)||[]){let nk,nc,info;
+   if(e.ride){if(e.line!==cur)continue;nk=e.to+"|"+cur;nc=c+e.ride;info={from:k,ride:e.ride,seg:e.seg,dir:e.dir}}
+   else{const l=ln(e.to);nk=e.to+"|"+l.id;nc=c+e.walk*ww+l.wait+tp+l.fare*fw;info={from:k,walk:e.walk,board:l.id}}
+   if(nc<(dist.get(nk)??1e9)){dist.set(nk,nc);prev.set(nk,info);push(nk,nc)}}
+  // bajar y subir en la misma estación a otra línea no aplica: cada nodo es de una línea
+ }
+ if(!best)return null;
+ const path=[];let k=best;while(k){const i=prev.get(k);path.unshift({k,...i});k=i.from}
+ // agrupar en pasos
+ const legs=[];let walkStart=path[0].walk;
+ path.forEach((s,i)=>{const n=s.k.split("|")[0];
+  if(s.start||s.walk!==undefined){legs.push({line:s.board,from:n,stops:[nm(n)],min:0,walkBefore:s.start?s.walk:s.walk,first:!!s.start})}
+  else{const g=legs[legs.length-1];g.stops.push(nm(n));g.min+=s.ride;g.seg=s.seg;g.dir=s.dir}});
+ const end=path[path.length-1].k.split("|")[0];
+ const R=legs.filter(g=>g.stops.length>1);
+ // tramos de 0 paradas (subir y bajar) se convierten en caminata
+ let walk=walkStart+dset.get(end),time=0,fare=0;
+ legs.forEach((g,i)=>{if(i)walk+=g.walkBefore});
+ R.forEach(g=>{const l=L[g.line];time+=g.min+l.wait;fare+=l.fare;const s=l.segs[g.seg];g.toward=g.dir>0?s[s.length-1]:s[0]});
+ time+=walk;
+ return{legs:R,all:legs,walkStart,walkEnd:dset.get(end),walk:Math.round(walk),time:Math.round(time),fare,xf:Math.max(0,R.length-1)};
+}
+
+
+/* ---------- INTERFAZ ---------- */
+const $=id=>document.getElementById(id);
+const soles=v=>"S/ "+v.toFixed(2);
+const norm=s=>String(s).toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g,"");
+let cur=null,sel=0,mode="o";
+const fmtT=m=>m>=60?Math.floor(m/60)+" h "+(m%60)+" min":m+" min";
+const short=s=>String(s).split(" — ")[0];
+const IC={walk:'<svg viewBox="0 0 24 24"><circle cx="13" cy="4" r="2"/><path d="m9 21 2-6 3 3v3M7 12l3-4h4l2 4M10 8l-1 5"/></svg>',
+ swap:'<svg viewBox="0 0 24 24"><path d="M7 7h11l-3-3M17 17H6l3 3"/></svg>',
+ flag:'<svg viewBox="0 0 24 24"><path d="M5 21V4h11l-2 4 2 4H5"/></svg>'};
+
+function toast(m){const t=$("toast");t.textContent=m;t.classList.add("on");clearTimeout(toast.t);toast.t=setTimeout(()=>t.classList.remove("on"),2200)}
+
+/* pestañas: #ruta #mapa #lineas #buses #consejos */
+const VIEWS=["ruta","mapa","lineas","buses","consejos"];
+let view="ruta";
+function show(v){if(!VIEWS.includes(v))v="ruta";view=v;
+ VIEWS.forEach(x=>{$("v-"+x).hidden=x!==v;document.querySelector(`[data-tab="${x}"]`).setAttribute("aria-current",x===v?"page":"false")});
+ $("main").scrollTop=0;$("main").style.overflowY=v==="mapa"?"hidden":"auto";
+ if(v==="mapa"){initMap();requestAnimationFrame(()=>{if(useL&&LM)LM.invalidateSize();drawMap()})}}
+const go=v=>{if(location.hash==="#"+v)show(v);else location.hash=v};
+let wantSteps=false;
+addEventListener("hashchange",()=>{show(location.hash.slice(1));if(wantSteps&&view==="ruta"){wantSteps=false;requestAnimationFrame(()=>$("it").scrollIntoView({block:"start"}))}});
+document.addEventListener("click",e=>{if(e.target.closest("[data-steps]"))wantSteps=true},true);
+
+function horaWarn(r){const hv=$("h").value;if(!hv)return"";const [hh,mm]=hv.split(":").map(Number);const t=hh+mm/60;let w=[];
+ r.legs.forEach(g=>{const l=L[g.line];if(t<l.h[0]||t>l.h[1]-.5)w.push(`${esc(l.name)} funciona aprox. de ${l.h[0]}:00 a ${l.h[1]}:00. Revisa si llegas a tiempo.`)});
+ const wk=$("dia").value==="lv";if(wk&&((t>=6.5&&t<=9.5)||(t>=17.5&&t<=20.5)))w.push("Hora punta: buses y trenes llenos. Suma 10 a 20 min y lleva tus cosas adelante.");
+ if(t>=21||t<5.5)w.push("De noche: espera en estaciones iluminadas y comparte tu ruta.");
+ return w.map(x=>`<div class="warn">${x}</div>`).join("")}
+
+const lineBadge=l=>l.id==="MET"?"M":"L1";
+function legPills(r){if(!r.legs.length)return`<span>A pie</span>`;
+ return r.legs.map((g,i)=>(i?"<span>›</span>":"")+`<span class="lp" style="background:${L[g.line].c}">${esc(L[g.line].name)}</span>`).join("")}
+
+function render(){const it=$("it");
+ if(!cur){it.innerHTML=`<div class="empty"><h2>¿A dónde vas hoy?</h2><p>Escribe tu destino arriba. Prueba con una estación (Gamarra), un lugar (Larcomar), un distrito (Comas) o una dirección.</p></div>`;return}
+ if(cur.err){it.innerHTML=`<div class="card mt empty"><h2>No encontré esa ruta</h2><p>${esc(cur.err)}</p></div>`;return}
+ const labels=["Más rápida","Menos transbordos","Más barata","Menos caminata"];
+ const sig=r=>r.legs.map(g=>g.line+g.stops[0]+g.stops.at(-1)).join("/");
+ const uniq=[];cur.rs.forEach((r,i)=>{if(r&&!uniq.some(u=>sig(u.r)===sig(r)))uniq.push({r,i})});
+ if(!uniq.some(u=>u.i===sel))sel=uniq[0].i;
+ const r=cur.rs[sel];
+ const opt=uniq.length>1?`<p class="sec">Opciones</p><div class="opts">${uniq.slice(0,3).map(({r,i})=>`<button type="button" class="opt" data-o="${i}" aria-pressed="${i===sel}"><small>${labels[i]}</small><b>${fmtT(r.time)}</b><small>${soles(r.fare)} · ${r.xf} transb.</small></button>`).join("")}</div>`:"";
+ let steps=[];
+ if(!r.legs.length)steps.push(`<li class="st walk"><div class="dot">${IC.walk}</div><div><h3>Camina, está cerca</h3><p>Unos ${r.walk} min a pie.</p></div></li>`);
+ else{
+  steps.push(`<li class="st walk"><div class="dot">${IC.walk}</div><div><h3>Ve a la estación ${esc(r.legs[0].stops[0])}</h3><p class="small">${r.walkStart?`Unos ${r.walkStart} min desde ${esc(short(cur.o))}`:"Ya estás en la estación"}</p></div></li>`);
+  r.legs.forEach((g,i)=>{const l=L[g.line],mid=g.stops.slice(1,-1);
+   if(i){const w=r.all.find(a=>a.line===g.line&&a.stops[0]===g.stops[0]);const xn=XNOTE.get(r.legs[i-1].line+":"+r.legs[i-1].stops.at(-1)+"|"+g.line+":"+g.stops[0]);
+    steps.push(`<li class="st walk"><div class="dot">${IC.swap}</div><div><h3>Cambia a ${esc(l.name)}</h3><p class="small">${esc(xn||("Camina "+(w?w.walkBefore:3)+" min"))} hasta la estación ${esc(g.stops[0])}.</p></div></li>`)}
+   steps.push(`<li class="st" style="--c:${l.c}"><div class="dot">${lineBadge(l)}</div><div>
+    <h3>Sube a ${esc(l.name)} en ${esc(g.stops[0])}</h3>
+    <span class="board">Dirección ${esc(g.toward)}</span>
+    <p>Bájate en <b>${esc(g.stops.at(-1))}</b> · ${g.stops.length-1} parada${g.stops.length>2?"s":""} · ~${Math.round(g.min)} min</p>
+    <p class="small">${soles(l.fare)} con ${esc(l.card)} · pasa cada ~${l.wait} min${g.line==="MET"?" · revisa en el panel qué servicio para en "+esc(g.stops.at(-1)):""}</p>
+    ${mid.length?`<details class="ps"><summary>Ver ${mid.length} parada${mid.length>1?"s":""} intermedia${mid.length>1?"s":""}</summary><div class="stops">${mid.map(s=>`<span>${esc(s)}</span>`).join("")}</div></details>`:""}
+   </div></li>`)});
+  steps.push(`<li class="st walk"><div class="dot">${IC.flag}</div><div><h3>Llegas a ${esc(short(cur.d))}</h3><p class="small">${r.walkEnd?`Camina unos ${r.walkEnd} min desde ${esc(r.legs.at(-1).stops.at(-1))}`:"Llegaste"}</p></div></li>`)}
+ it.innerHTML=`<p class="sec">Tu ruta</p>
+  <div class="card res">
+   <div class="hero"><b>${fmtT(r.time)}</b><span class="small">${esc(short(cur.o))} → ${esc(short(cur.d))}</span></div>
+   <div class="legs">${legPills(r)}</div>
+   <div class="figs"><div>Pasaje aprox.<b>${soles(r.fare)}</b></div><div>Transbordos<b>${r.xf}</b></div><div>A pie<b>${r.walk} min</b></div></div>
+   ${horaWarn(r)}${cur.notes.map(n=>`<div class="warn">${esc(n)}</div>`).join("")}
+  </div>
+  ${opt}
+  <p class="sec">Paso a paso</p>
+  <div class="card res"><ol class="steps">${steps.join("")}</ol>
+   <div class="acts"><a class="pri" href="#mapa">Ver en el mapa</a><button type="button" id="cp">Copiar</button><a id="wa" href="#" target="_blank" rel="noopener">WhatsApp</a><button type="button" id="inv" style="grid-column:1/-1">Ruta de regreso</button></div>
+  </div>
+  <p class="msg">Tiempos y pasajes estimados. Escolares y universitarios pagan medio pasaje con tarjeta.</p>`;
+ $("wa").href="https://wa.me/?text="+encodeURIComponent(texto(r));
+ sheet()}
+function texto(r){return`Ruta ${short(cur.o)} → ${short(cur.d)} (${fmtT(r.time)}, ${soles(r.fare)})\n`+r.legs.map((g,i)=>`${i+1}. ${L[g.line].name}: sube en ${g.stops[0]} dirección ${g.toward}, baja en ${g.stops.at(-1)} (${g.stops.length-1} paradas)`).join("\n")}
+function sheet(){const s=$("sheet");if(!cur||cur.err){s.hidden=true;return}const r=cur.rs[sel];s.hidden=false;
+ const g=r.legs[0];
+ s.innerHTML=`<div class="hero"><b style="font-size:26px">${fmtT(r.time)}</b><span class="small">${soles(r.fare)} · ${r.xf} transb. · ${r.walk} min a pie</span></div><div class="legs">${legPills(r)}</div>${g?`<p class="small" style="margin:6px 0 0">Sube en <b style="color:var(--ink)">${esc(g.stops[0])}</b>, dirección ${esc(g.toward)}.</p>`:""}<a class="go" href="#ruta" data-steps="1" style="display:flex;align-items:center;justify-content:center;text-decoration:none">Ver paso a paso</a>`}
+
+function plan(o,d,save=true,stay=false){
+ const a=find(o),b=find(d);sel=+document.querySelector("input[name=p]:checked").value;
+ if(!a||!b){cur={err:`No reconozco ${!a?"«"+o+"»":"«"+d+"»"}. Elige una opción de la lista o usa «Buscar dirección».`};render();return}
+ $("o").value=a[0];$("d").value=b[0];
+ if(a[0]===b[0]){cur={err:"El origen y el destino son el mismo."};render();return}
+ const pa=a[1].pt||CO.get(a[1].acc[0][0]),pb=b[1].pt||CO.get(b[1].acc[0][0]);
+ const direct=(a[1].pt||b[1].pt)&&pa&&pb?km(pa,pb):99;
+ const rs=[0,1,2,3].map(p=>route(a[1].acc,b[1].acc,p));
+ if(!rs[0]){cur={err:"No hay conexión entre esos puntos con la Línea 1 y el Metropolitano."};render();return}
+ cur={o:a[0],d:b[0],rs,pa,pb,notes:[a[1].note,b[1].note].filter(Boolean)};
+ if(direct<1.3)cur.notes.unshift(`Están a ${direct.toFixed(1)} km: caminando son unos ${walkMin(direct)} min.`);
+ else if(direct<99&&rs[0].time>walkMin(direct)*0.8+5)cur.notes.unshift(`Hay ${direct.toFixed(1)} km en línea recta y el tren o el Metropolitano dan vuelta. Una combi directa o un taxi pueden ser más rápidos: busca la ruta en la pestaña Buses.`);
+ render();drawMap();
+ if(save&&!a[1].pt&&!b[1].pt)saveRec(a[0],b[0]);
+ if(!stay&&view==="ruta")requestAnimationFrame(()=>$("it").scrollIntoView({behavior:matchMedia("(prefers-reduced-motion: reduce)").matches?"auto":"smooth",block:"start"}));
+}
+
+/* recientes */
+const RK="rutalima.rec";
+const getRec=()=>{try{return JSON.parse(localStorage.getItem(RK))||[]}catch(e){return[]}};
+function saveRec(o,d){let r=getRec().filter(x=>!(x[0]===o&&x[1]===d));r.unshift([o,d]);r=r.slice(0,6);try{localStorage.setItem(RK,JSON.stringify(r))}catch(e){}showRec()}
+function showRec(){let r=getRec();if(!r.length)r=[["Gamarra","Parque Kennedy (Miraflores)"],["Plaza Norte / Gran Terminal Terrestre","Museo de la Nación / Gran Teatro Nacional"],["Villa El Salvador","Plaza de Armas de Lima"]];showRec.list=r;
+ $("rec").innerHTML=r.map((x,i)=>`<button type="button" data-r="${i}">${esc(short(x[0]))} → ${esc(short(x[1]))}</button>`).join("");
+ $("recw").querySelector(".sec").textContent=getRec().length?"Recientes":"Ejemplos"}
+
+/* líneas */
+function drawLines(f=""){const q=norm(f);
+ $("lines").innerHTML=LINES.map(l=>{const segs=l.segs.map((s,si)=>{const vis=s.filter(st=>!q||norm(st).includes(q));if(!vis.length)return"";
+   return`${l.segs.length>1?`<p class="small" style="margin:8px 0 0">${esc(l.segName[si])}</p>`:""}<div class="strip" style="--c:${l.c}">${vis.map(st=>`<button type="button" class="sp${XN.has(l.id+":"+st)?" x":""}" data-st="${esc(st+" — "+l.name)}" aria-label="Ir a ${esc(st)}"><i></i><span>${esc(st)}</span></button>`).join("")}</div>`}).join("");
+  if(!segs)return"";
+  return`<article class="card ln mt"><div class="lnh"><span class="badge" style="background:${l.c}">${lineBadge(l)}</span><div><h3>${esc(l.name)}</h3><span class="small">${esc(l.tipo)}</span></div></div>
+   <div class="meta"><div>Pasaje<b>${soles(l.fare)}</b></div><div>Horario<b>${l.h[0]}–${l.h[1]} h</b></div><div>Pasa cada<b>~${l.wait} min</b></div></div>
+   <p class="small" style="margin:6px 0 0">${l.segs.flat().length} estaciones · ${esc(l.acc)}</p>${segs}</article>`}).join("")||`<p class="empty">No hay estaciones con ese nombre.</p>`}
+
+/* mapa esquemático (respaldo) */
+const B={n:-11.955,s:-12.185,w:-77.075,e:-76.925};
+let MW=0,MH=0,mt=null;
+function proj(){const el=$("map");MW=el.clientWidth;MH=el.clientHeight;const k=Math.min(MW/((B.e-B.w)*0.978),(MH-150)/(B.n-B.s))*0.94;mt={k,cx:(B.e+B.w)/2,cy:(B.n+B.s)/2}}
+const P=c=>[MW/2+(c[1]-mt.cx)*0.978*mt.k,(MH+40)/2-(c[0]-mt.cy)*mt.k];
+const U=(x,y)=>[mt.cy-(y-(MH+40)/2)/mt.k,mt.cx+(x-MW/2)/(0.978*mt.k)];
+function drawMap(){if(useL){drawL();return}const sv=$("msvg");if(!sv||!$("map").clientWidth)return;proj();
+ const lab=new Set(["Villa El Salvador","Bayóvar","Naranjal","Matellini","Gamarra","La Cultura","Atocongo","Javier Prado","Benavides","Tomás Valle","Miguel Grau","Central","Caja de Agua","Cabitos","Bulevar","UNI"]);
+ let h="";const route=cur&&!cur.err?cur.rs[sel]:null;const on=!!route;
+ LINES.forEach(l=>l.segs.forEach(s=>{h+=`<polyline points="${s.map(st=>P(CO.get(l.id+":"+st)).join(",")).join(" ")}" fill="none" stroke="${l.c}" stroke-width="${on?4:6}" stroke-linecap="round" stroke-linejoin="round" opacity="${on?.35:1}"/>`}));
+ if(route)route.legs.forEach(g=>{h+=`<polyline points="${g.stops.map(st=>P(CO.get(g.line+":"+st)).join(",")).join(" ")}" fill="none" stroke="${L[g.line].c}" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/>`});
+ const done=new Set();
+ LINES.forEach(l=>l.segs.flat().forEach(st=>{const n=l.id+":"+st;if(done.has(n))return;done.add(n);const [x,y]=P(CO.get(n));const x2=XN.has(n);
+  h+=`<circle cx="${x}" cy="${y}" r="${x2?6:3.5}" fill="var(--card)" stroke="${l.c}" stroke-width="${x2?3:2}"><title>${esc(st)} (${esc(l.name)})</title></circle>`;
+  if(lab.has(st)&&MW>=300){const left=l.id==="MET";h+=`<text x="${left?x-9:x+9}" y="${y+4}" text-anchor="${left?"end":"start"}">${esc(st)}</text>`}}));
+ const pa=cur&&!cur.err?cur.pa:PTS.o&&PTS.o[1].pt,pb=cur&&!cur.err?cur.pb:PTS.d&&PTS.d[1].pt;
+ if(route&&route.legs.length){const a=route.legs[0],z=route.legs.at(-1);
+  [[pa,a.line+":"+a.stops[0]],[pb,z.line+":"+z.stops.at(-1)]].forEach(([p,n])=>{if(!p)return;const [x1,y1]=P(p),[x2,y2]=P(CO.get(n));h+=`<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="var(--ink)" stroke-width="2" stroke-dasharray="4 5"/>`})}
+ const mark=(c,txt,col)=>{if(!c)return;const [x,y]=P(c);h+=`<circle class="me" cx="${x}" cy="${y}" r="9" fill="${col}"/><circle cx="${x}" cy="${y}" r="8" fill="${col}" stroke="#fff" stroke-width="3"/><text x="${x}" y="${y-14}" text-anchor="middle">${txt}</text>`};
+ mark(pa,"Origen","#ff6f59");mark(pb,"Destino","#00463c");
+ sv.innerHTML=h}
+
+/* mapa de calles (OpenStreetMap + Leaflet), se activa al abrir la pestaña Mapa */
+const LF=window.L;let LM=null,LG=null,useL=false,fitKey="",inited=false;
+function drawL(){if(!LM)return;LG.clearLayers();const route=cur&&!cur.err?cur.rs[sel]:null,on=!!route;
+ LINES.forEach(l=>l.segs.forEach(s=>LF.polyline(s.map(st=>CO.get(l.id+":"+st)),{color:l.c,weight:on?4:6,opacity:on?.45:.9,interactive:false}).addTo(LG)));
+ if(route)route.legs.forEach(g=>LF.polyline(g.stops.map(st=>CO.get(g.line+":"+st)),{color:L[g.line].c,weight:9,opacity:1,interactive:false}).addTo(LG));
+ const done=new Set();
+ LINES.forEach(l=>l.segs.flat().forEach(st=>{const n=l.id+":"+st;if(done.has(n))return;done.add(n);
+  LF.circleMarker(CO.get(n),{radius:XN.has(n)?7:5,color:l.c,weight:3,fillColor:"#fff",fillOpacity:1}).bindTooltip(st+" · "+l.name).on("click",e=>{LF.DomEvent.stopPropagation(e);pickStation(st+" — "+l.name)}).addTo(LG)}));
+ const pa=cur&&!cur.err?cur.pa:PTS.o&&PTS.o[1].pt,pb=cur&&!cur.err?cur.pb:PTS.d&&PTS.d[1].pt;
+ if(route&&route.legs.length){const a=route.legs[0],z=route.legs.at(-1);
+  [[pa,a.line+":"+a.stops[0]],[pb,z.line+":"+z.stops.at(-1)]].forEach(([p,n])=>{if(p)LF.polyline([p,CO.get(n)],{color:"#13201c",weight:3,dashArray:"4 7",interactive:false}).addTo(LG)})}
+ const mk=(p,t,c)=>{if(p)LF.circleMarker(p,{radius:10,color:"#fff",weight:3,fillColor:c,fillOpacity:1}).bindTooltip(t,{permanent:true,direction:"top",offset:[0,-10]}).addTo(LG)};
+ mk(pa,"Origen","#ff6f59");mk(pb,"Destino","#00463c");
+ const key=cur&&!cur.err?cur.o+"|"+cur.d+"|"+sel:"";
+ if(key&&key!==fitKey){fitKey=key;const pts=[pa,pb];route&&route.legs.forEach(g=>g.stops.forEach(st=>pts.push(CO.get(g.line+":"+st))));const b=pts.filter(Boolean);if(b.length)LM.fitBounds(b,{paddingTopLeft:[30,110],paddingBottomRight:[30,200],maxZoom:15})}}
+function initMap(){if(inited)return;inited=true;
+ if(!(LF&&LF.map)){$("mapnote").textContent="Mapa esquemático: toca para marcar origen y destino.";return}
+ const div=document.createElement("div");div.id="lmap";div.style.visibility="hidden";$("map").appendChild(div);
+ LM=LF.map(div,{zoomControl:false}).setView([-12.07,-77.01],12);LF.control.zoom({position:"bottomright"}).addTo(LM);
+ const tl=LF.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png",{maxZoom:19,attribution:'&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'}).addTo(LM);
+ LG=LF.layerGroup().addTo(LM);let ok=false;
+ tl.on("tileload",()=>{if(ok)return;ok=true;useL=true;div.style.visibility="visible";$("msvg").style.display="none";$("map").style.cursor="auto";LM.invalidateSize();fitKey="";drawL()});
+ LM.on("click",e=>mapPick([e.latlng.lat,e.latlng.lng]));
+ setTimeout(()=>{if(!ok){LM.remove();div.remove();LM=null;$("mapnote").textContent="Aquí no carga el mapa de calles (ábrelo en tu navegador). Mapa esquemático: toca para marcar."}},7000)}
+const mro=new ResizeObserver(()=>{if(view!=="mapa")return;if(useL&&LM)LM.invalidateSize();else drawMap()});
+
+function setMode(m){mode=m;$("mo").setAttribute("aria-pressed",m==="o");$("md").setAttribute("aria-pressed",m==="d")}
+function setPoint(w,pt,label){const k=label||(w==="o"?"Mi ubicación":"Punto en el mapa");PTS[w]=[k,pointOpt(pt,w==="o"?"Origen":"Destino")];$(w).value=k;
+ if($("o").value&&$("d").value)plan($("o").value,$("d").value,false,true);
+ else{drawMap();toast(w==="o"?"Origen marcado. Ahora elige tu destino.":"Destino marcado. Ahora elige tu origen.")}}
+function mapPick(ll){setPoint(mode,ll,mode==="o"?"Punto en el mapa (origen)":"Punto en el mapa (destino)");if(mode==="o")setMode("d")}
+function pickStation(k){$(mode).value=k;if($("o").value&&$("d").value)plan($("o").value,$("d").value,true,true);else{toast((mode==="o"?"Origen: ":"Destino: ")+short(k));if(mode==="o")setMode("d")}}
+
+/* ubicación */
+function locate(){const m=$("locmsg");
+ if(!navigator.geolocation){m.textContent="Tu navegador no da ubicación. Márcala en el mapa.";toast(m.textContent);return}
+ m.textContent="Buscando tu ubicación…";
+ navigator.geolocation.getCurrentPosition(p=>{const ll=[p.coords.latitude,p.coords.longitude];
+   if(ll[0]>-11.7||ll[0]<-12.5||ll[1]<-77.3||ll[1]>-76.6){m.textContent="Tu ubicación está fuera de Lima. Márcala en el mapa.";toast(m.textContent);return}
+   m.textContent=`Ubicación encontrada (precisión ~${Math.round(p.coords.accuracy)} m).`;setPoint("o",ll,"Mi ubicación");setMode("d")},
+  ()=>{m.textContent="No pude obtener tu ubicación (permiso denegado o no disponible aquí). Márcala en el mapa o pega coordenadas de Google Maps.";toast("No pude obtener tu ubicación")},{enableHighAccuracy:true,timeout:12000})}
+
+/* buses tradicionales: dibujo con su letrero y el color de su apodo */
+const BUS=BUSDATA.trim().split("\n").map(r=>r.split("|"));
+const BCOL=[[/rojit|roja|rojo/,"#cf2e2e","rojo"],[/celeste/,"#57b6e6","celeste"],[/azul/,"#2353b0","azul"],[/amarill/,"#f2c200","amarillo"],[/verde/,"#2e9a4e","verde"],[/morad/,"#7a3a9a","morado"],[/naranja/,"#ef7a1a","naranja"],[/blanco/,"#f4f4f2","blanco"],[/chocolate/,"#6b3f22","marrón"]];
+const busCol=n=>{const s=norm(n);for(const c of BCOL)if(c[0].test(s))return c;return null};
+function busSVG(code,col){const body=col?col[1]:"#e3e8e5",light=col&&col[2]!=="blanco"&&col[2]!=="amarillo",band=col?(light?"#ffffff":"#2a2a2a"):"#8fa39a";
+ const win=[0,1,2,3,4].map(i=>`<rect x="${20+i*26}" y="30" width="22" height="20" rx="3" fill="#24363d"/><rect x="${22+i*26}" y="32" width="8" height="16" rx="2" fill="#4d6670" opacity=".6"/>`).join("");
+ return`<svg viewBox="0 0 200 104" role="img" aria-label="Bus de la ruta ${esc(code)}"><ellipse cx="100" cy="94" rx="88" ry="6" fill="#000" opacity=".12"/>
+ <path d="M10 22a10 10 0 0 1 10-10h150c10 0 18 10 20 24l2 40a6 6 0 0 1-6 6H16a6 6 0 0 1-6-6z" fill="${body}" stroke="#00000033"/>
+ <path d="M156 28h20c5 0 8 4 9 10l2 16h-31z" fill="#24363d"/><rect x="152" y="58" width="16" height="22" rx="2" fill="#24363d" opacity=".85"/>
+ ${win}<rect x="10" y="60" width="140" height="7" fill="${band}" opacity=".9"/>
+ <rect x="18" y="15" width="112" height="13" rx="3" fill="#111"/><text x="74" y="25.5" text-anchor="middle" font-family="Inter Tight,Inter,sans-serif" font-weight="800" font-size="10.5" fill="#ffb627">RUTA ${esc(code)}</text>
+ <rect x="184" y="62" width="6" height="6" rx="2" fill="#ffe08a"/>
+ <circle cx="44" cy="82" r="12" fill="#1d1d1d"/><circle cx="44" cy="82" r="5" fill="#9aa"/><circle cx="160" cy="82" r="12" fill="#1d1d1d"/><circle cx="160" cy="82" r="5" fill="#9aa"/></svg>`}
+const FOTOS=[{"k": "c:1097", "src": "fotos/f00.jpg", "autor": "Fabco09", "lic": "CC BY 4.0", "page": "https://commons.wikimedia.org/wiki/File:Ruta_1097_300825_Etrascpsa_Modasa_Titan_Urbano_2024_Volkswagen_17.230_OD.jpg"}, {"k": "c:1099", "src": "fotos/f01.jpg", "autor": "Fabco09", "lic": "CC BY 4.0", "page": "https://commons.wikimedia.org/wiki/File:Ruta_1099_021125_Lubarsa_Luis_Banchero_Rossi_S.A._Drimbus_Urbano_Hyundai_Aero_City.jpg"}, {"k": "c:1238", "src": "fotos/f02.jpg", "autor": "Fabco09", "lic": "CC BY 4.0", "page": "https://commons.wikimedia.org/wiki/File:Ruta_1238_300825_San_Felipe_Express_S.A.C._Marcopolo_Torino_2007_Mercedes-Benz_OF-1721_59.jpg"}, {"k": "c:1240", "src": "fotos/f03.jpg", "autor": "Fabco09", "lic": "CC BY 4.0", "page": "https://commons.wikimedia.org/wiki/File:Ruta_1240_300825_Vipusa_Virgen_de_La_Puerta_S.A._Modasa_Titan_Volkswagen_17.210_OD.jpg"}, {"k": "c:1244", "src": "fotos/f04.jpg", "autor": "Fabco09", "lic": "CC BY 4.0", "page": "https://commons.wikimedia.org/wiki/File:Ruta_1244_011125_Etupsa_73_Caio_Apache_Vip_IV_Mercedes-Benz_OF-1721_59_BlueTec_5.jpg"}, {"k": "c:1261", "src": "fotos/f05.jpg", "autor": "El Surquillano", "lic": "CC0", "page": "https://commons.wikimedia.org/wiki/File:Bus_Ruta_1261_Av._Angamos,_Surquillo.jpg"}, {"k": "e:translima", "src": "fotos/f06.jpg", "autor": "KK70088", "lic": "CC BY-SA 2.0", "page": "https://commons.wikimedia.org/wiki/File:Translima_S.A._A7G-753_(41640346340).jpg"}, {"k": "e:urano tours", "src": "fotos/f07.jpg", "autor": "KK70088", "lic": "CC BY-SA 2.0", "page": "https://commons.wikimedia.org/wiki/File:Urano_Tours_S.A.,_Lima,_Peru._ASD-855_(43509034101).jpg"}, {"k": "e:nueva america", "src": "fotos/f08.jpg", "autor": "KK70088", "lic": "CC BY-SA 2.0", "page": "https://commons.wikimedia.org/wiki/File:Empresa_De_Transportes_Servicios_Nueva_America_S.A._ALZ-821_(42019926375).jpg"}, {"k": "e:holding real express|holrex", "src": "fotos/f09.jpg", "autor": "KK70088", "lic": "CC BY-SA 2.0", "page": "https://commons.wikimedia.org/wiki/File:Grupo_Holrex_S.A.,_HRE_Express,_Lima,_Peru._T1S-760_(29532804428).jpg"}, {"k": "e:\\(chama\\)", "src": "fotos/f10.jpg", "autor": "KK70088", "lic": "CC BY-SA 2.0", "page": "https://commons.wikimedia.org/wiki/File:E.T._Unidos_Chama_S.A.,_Lima,_Peru._DOC-784.jpg"}, {"k": "e:etupsa", "src": "fotos/f11.jpg", "autor": "Fabco09", "lic": "CC0", "page": "https://commons.wikimedia.org/wiki/File:Ruta_8201_Etupsa_73_Modasa_Tit%C3%A1n_Volkswagen_17.210_OD.jpg"}, {"k": "e:etrascpsa", "src": "fotos/f12.jpg", "autor": "Fabco09", "lic": "CC0", "page": "https://commons.wikimedia.org/wiki/File:Ruta_8306_Etrascpsa_Modasa_Tit%C3%A1n.jpg"}, {"k": "e:lubarsa", "src": "fotos/f13.jpg", "autor": "Fabco09", "lic": "CC BY 4.0", "page": "https://commons.wikimedia.org/wiki/File:Ruta_1099_031125_Luis_Banchero_Rossi_S.A_Lubarsa_Lim_Lim.jpg"}, {"k": "e:vipusa", "src": "fotos/f14.jpg", "autor": "Fabco09", "lic": "CC0", "page": "https://commons.wikimedia.org/wiki/File:Ruta_8109_Vipusa_Modasa_Tit%C3%A1n_Volkswagen_17.210_OD.jpg"}, {"k": "e:etsibosa", "src": "fotos/f15.jpg", "autor": "Fabco09", "lic": "CC0", "page": "https://commons.wikimedia.org/wiki/File:Ruta_8209_Etsibosa_Cinca_Urbano_Ashok_Leyland_Eagle_816.jpg"}, {"k": "e:roluesa", "src": "fotos/f16.jpg", "autor": "Fabco09", "lic": "CC0", "page": "https://commons.wikimedia.org/wiki/File:Ruta_8110_Roluesa_S.A.C._King_Long_XMQ6120BCW4.jpg"}, {"k": "e:nuevo peru", "src": "fotos/f17.jpg", "autor": "Fabco09", "lic": "CC0", "page": "https://commons.wikimedia.org/wiki/File:Ruta_8111_Nuevo_Per%C3%BA_Caio_Apache_Vip.jpg"}, {"k": "e:etsajosa", "src": "fotos/f18.jpg", "autor": "Fabco09", "lic": "CC0", "page": "https://commons.wikimedia.org/wiki/File:Ruta_8504_San_Jos%C3%A9_S.A._ETSAJOSA_Higer_KLQ6125GC4.jpg"}, {"k": "e:san judas tadeo", "src": "fotos/f19.jpg", "autor": "Fabco09", "lic": "CC0", "page": "https://commons.wikimedia.org/wiki/File:Ruta_8506_San_Judas_Tadeo_S.A._Modasa_Apolo_Agrale_MA_9.0_TCA.jpg"}, {"k": "e:etcapesa", "src": "fotos/f20.jpg", "autor": "Fabco09", "lic": "CC0", "page": "https://commons.wikimedia.org/wiki/File:Ruta_8515_Capitales_Peruanos_S.A._Etcapesa_King_Long_XMQ6940G.jpg"}, {"k": "e:etul4sa", "src": "fotos/f21.jpg", "autor": "Fabco09", "lic": "CC BY 4.0", "page": "https://commons.wikimedia.org/wiki/File:Ruta_8406_080125_Etul4sa_Nueva_Galaxia_S.A._Metalval_Tigre_I_Mercedes-Benz_OF-1721_59_BlueTec_5.jpg"}, {"k": "e:galilea", "src": "fotos/f22.jpg", "autor": "Fabco09", "lic": "CC0", "page": "https://commons.wikimedia.org/wiki/File:Ruta_IO32B_Galilea_Express_S.A._Comil_Svelto_2012_Mercedes-Benz_OF-1721_59.jpg"}, {"k": "e:red lima movil", "src": "fotos/f23.jpg", "autor": "Fabco09", "lic": "CC0", "page": "https://commons.wikimedia.org/wiki/File:Ruta_8503_Red_Lima_M%C3%B3vil_S.A._Marcopolo_Volare_W9.jpg"}, {"k": "e:etuchisa|los chinos", "src": "fotos/f24.jpg", "autor": "Fabco09", "lic": "CC0", "page": "https://commons.wikimedia.org/wiki/File:Ruta_1802_Los_Chinos_S.A._ETUCHISA_Metalbus_Urbano_1G_Mercedes_Benz_OF-1721_59_Euro_II.jpg"}, {"k": "e:vargasant", "src": "fotos/f25.jpg", "autor": "Fabco09", "lic": "CC0", "page": "https://commons.wikimedia.org/wiki/File:Ruta_4512_Vargasant_S.A.C._Apple_Bus_Alfa_Mercedes-Benz_OF-914.jpg"}, {"k": "e:santo cristo\\)", "src": "fotos/f26.jpg", "autor": "Fabco09", "lic": "CC BY 4.0", "page": "https://commons.wikimedia.org/wiki/File:Ruta_4703_200125_Santo_Cristo_S.A._Innovabus_Urbano_Hyundai_County_III.jpg"}, {"k": "e:deluxe", "src": "fotos/f27.jpg", "autor": "Mcemiaj", "lic": "CC BY-SA 3.0", "page": "https://commons.wikimedia.org/wiki/File:Bus_peruano_E.T._DeLuxe_ruta_%22C%22_Cerro_Candela_-_Parada_,_Lima,_Per%C3%BA.jpg"}, {"k": "e:salvador", "src": "fotos/f28.jpg", "autor": "Fabco09", "lic": "CC0", "page": "https://commons.wikimedia.org/wiki/File:Ruta_8214_Salvador_S.A.C._Marcopolo_Torino_2014_Iveco_170S28.jpg"}, {"k": "e:etersac", "src": "fotos/f29.jpg", "autor": "Fabco09", "lic": "CC0", "page": "https://commons.wikimedia.org/wiki/File:Ruta_1801_Etersac_Modasa_Tit%C3%A1n_Urbano_Volkswagen_17.210_OD.jpg"}, {"k": "e:zevallos", "src": "fotos/f30.jpg", "autor": "Fabco09", "lic": "CC0", "page": "https://commons.wikimedia.org/wiki/File:Ruta_8714_Zevallos_Custer_Denway_GZ6701.jpg"}, {"k": "e:unidad de villa", "src": "fotos/f31.jpg", "autor": "Fabco09", "lic": "CC BY 4.0", "page": "https://commons.wikimedia.org/wiki/File:Ruta_8724_Nissan_Urvan_NV350_E.T._Unidad_de_Villa_S.A.jpg"}, {"k": "e:las flores", "src": "fotos/f32.jpg", "autor": "KK70088", "lic": "CC BY-SA 2.0", "page": "https://commons.wikimedia.org/wiki/File:P_Las_Flores,_Lima,_Peru._(41640346260).jpg"}, {"k": "e:el rapido", "src": "fotos/f33.jpg", "autor": "Felipe Lazo", "lic": "CC BY 4.0", "page": "https://commons.wikimedia.org/wiki/File:Ruta_8112_El_R%C3%A1pido_la_5C.jpg"}, {"k": "e:aerodirecto", "src": "fotos/f34.jpg", "autor": "(SVPG)", "lic": "CC0", "page": "https://commons.wikimedia.org/wiki/File:Aerodirecto_Centro.jpg"}];
+const fotoDe=r=>{const c=FOTOS.find(f=>f.k==="c:"+r[0]);if(c)return[c,1];const n=norm(r[1]);const e=FOTOS.find(f=>f.k.startsWith("e:")&&new RegExp(f.k.slice(2)).test(n));return e?[e,0]:null};
+BUS.forEach(r=>r.f=fotoDe(r));
+let bLim=30,bRows=[];
+function drawBus(){const q=norm($("bq").value.trim()),only=$("bf").checked;bRows=BUS.filter(r=>(!q||norm(r[0]+" "+r[1]).includes(q))&&(!only||r.f));
+ bRows.sort((a,b)=>(b.f?1+b.f[1]:0)-(a.f?1+a.f[1]:0));
+ $("bn").textContent=bRows.length+" de "+BUS.length+" rutas";
+ $("bt").innerHTML=bRows.slice(0,bLim).map(r=>{const c=busCol(r[1]);const qs=encodeURIComponent("bus ruta "+r[0]+" "+r[1].replace(/\(.*?\)/g,"")+" Lima");
+  const f=r.f;const pic=f?`<img src="${esc(f[0].src)}" alt="Bus ${f[1]?"de la ruta "+esc(r[0]):"de la empresa"}" loading="lazy" decoding="async">`:busSVG(r[0],c);
+  return`<article class="bc">${pic}<span class="cd">${esc(r[0])}</span><span class="nm">${esc(r[1])}</span>${f?`<span class="tag">${f[1]?"Foto de esta ruta":"Foto de la empresa (puede ser otra ruta)"}</span><span class="cr">Foto: <a href="${esc(f[0].page)}" target="_blank" rel="noopener">${esc(f[0].autor||"Wikimedia Commons")}</a>, ${esc(f[0].lic)}</span>`:`<span class="cl">${c?"Dibujo · color por su apodo: "+c[2]:"Dibujo referencial"}</span>`}<a href="https://www.google.com/search?tbm=isch&q=${qs}" target="_blank" rel="noopener">${f?"Más fotos ↗":"Ver fotos ↗"}</a></article>`}).join("")||`<p class="empty" style="grid-column:1/-1">No hay rutas con ese código o nombre.</p>`;
+ $("bmore").hidden=bRows.length<=bLim}
+
+/* eventos */
+$("f").addEventListener("submit",e=>{e.preventDefault();plan($("o").value,$("d").value)});
+$("sw").addEventListener("click",()=>{const t=$("o").value;$("o").value=$("d").value;$("d").value=t;const p=PTS.o;PTS.o=PTS.d;PTS.d=p;if($("o").value&&$("d").value)plan($("o").value,$("d").value)});
+document.querySelectorAll("input[name=p]").forEach(r=>r.addEventListener("change",()=>{if(cur&&!cur.err){sel=+r.value;render();drawMap()}}));
+$("big").addEventListener("click",()=>{const on=!document.body.classList.contains("big");document.body.classList.toggle("big",on);$("big").setAttribute("aria-pressed",on);try{localStorage.setItem("rutalima.big",on?"1":"")}catch(x){}});
+$("q").addEventListener("input",e=>drawLines(e.target.value));
+$("h").addEventListener("change",()=>{if(cur&&!cur.err)render()});
+$("dia").addEventListener("change",()=>{if(cur&&!cur.err)render()});
+$("bq").addEventListener("input",()=>{bLim=30;drawBus()});
+$("bmore").addEventListener("click",()=>{bLim+=60;drawBus()});
+$("bf").addEventListener("change",()=>{bLim=30;drawBus()});
+$("bt").addEventListener("error",e=>{if(e.target.tagName==="IMG"){const a=e.target.closest(".bc");e.target.outerHTML=busSVG(a.querySelector(".cd").textContent,null)}},true);
+$("gps").addEventListener("click",locate);
+$("gps2").addEventListener("click",locate);
+$("pick").addEventListener("click",()=>{setMode($("o").value&&!$("d").value?"d":"o");go("mapa");toast("Toca el mapa para marcar tu "+(mode==="o"?"origen":"destino"))});
+$("mo").addEventListener("click",()=>setMode("o"));
+$("md").addEventListener("click",()=>setMode("d"));
+$("o").addEventListener("focus",()=>setMode("o"));
+$("d").addEventListener("focus",()=>setMode("d"));
+$("msvg").addEventListener("click",e=>{if(useL)return;const r=$("map").getBoundingClientRect();mapPick(U(e.clientX-r.left,e.clientY-r.top))});
+$("adr").addEventListener("click",async()=>{const m=$("locmsg");const box=$(mode==="d"?"d":"o");const q=box.value.trim();
+ if(!q){m.textContent="Escribe la dirección en «"+(mode==="d"?"¿A dónde vas?":"¿Desde dónde?")+"» (ej. Av. San Luis 1771, San Borja) y toca «Buscar dirección».";box.focus();return}
+ m.textContent="Buscando la dirección en OpenStreetMap…";
+ try{const r=await fetch("https://nominatim.openstreetmap.org/search?format=json&limit=1&countrycodes=pe&viewbox=-77.2,-11.7,-76.7,-12.4&bounded=1&q="+encodeURIComponent(q+", Lima"));const j=await r.json();
+  if(!j.length){m.textContent="No encontré esa dirección. Escríbela de otra forma o márcala en el mapa.";return}
+  m.textContent="Encontrada: "+j[0].display_name.split(",").slice(0,3).join(",")+".";setPoint(mode==="d"?"d":"o",[+j[0].lat,+j[0].lon],q)}
+ catch(err){m.textContent="Aquí no puedo buscar direcciones (sin conexión o bloqueado). Márcala en el mapa o pega coordenadas de Google Maps."}});
+document.addEventListener("click",e=>{const t=e.target.closest("[data-o],[data-r],[data-st],#cp,#inv");if(!t)return;
+ if(t.dataset.o!==undefined){sel=+t.dataset.o;render();drawMap()}
+ else if(t.dataset.r!==undefined){const x=showRec.list[+t.dataset.r];if(x)plan(x[0],x[1],!!getRec().length)}
+ else if(t.dataset.st){const k=t.dataset.st;if(!$("o").value){$("o").value=k;go("ruta");toast("Origen: "+short(k)+". Ahora elige tu destino.");$("d").focus()}else{$("d").value=k;go("ruta");plan($("o").value,k)}}
+ else if(t.id==="cp"){navigator.clipboard?.writeText(texto(cur.rs[sel])).then(()=>toast("Ruta copiada"),()=>toast("No se pudo copiar"))}
+ else if(t.id==="inv"){const p=PTS.o;PTS.o=PTS.d;PTS.d=p;plan(cur.d,cur.o)}});
+
+/* inicio */
+const now=new Date();$("h").value=String(now.getHours()).padStart(2,"0")+":"+String(now.getMinutes()).padStart(2,"0");
+const dw=now.getDay();$("dia").value=dw===0?"d":dw===6?"s":"lv";
+try{if(localStorage.getItem("rutalima.big")){document.body.classList.add("big");$("big").setAttribute("aria-pressed","true")}}catch(e){}
+drawLines();showRec();drawBus();mro.observe($("map"));
+const r0=getRec()[0];if(r0)plan(r0[0],r0[1],false,true);else plan("Gamarra","Parque Kennedy (Miraflores)",false,true);
+show(location.hash.slice(1)||"ruta");
+}
+</script>
+</body>
+</html>
