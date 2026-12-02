@@ -44,7 +44,35 @@ main{flex:1;position:relative;overflow:hidden}
 .tabs a[aria-current=page]{color:var(--acc)}
 .tabs a[aria-current=page] svg{background:color-mix(in srgb,var(--acc) 14%,transparent);border-radius:99px;width:56px;padding:0 15px}
 .tabs .n{position:absolute;top:7px;left:calc(50% + 14px);background:var(--warn);color:#fff;border-radius:99px;font-size:11px;min-width:18px;height:18px;display:grid;place-items:center;padding:0 5px}
-.tabs .n[hidden],.hint[hidden]{display:none}
+.tabs .n[hidden],.hint[hidden],.sug[hidden],.leg[hidden],.alert[hidden]{display:none}
+.sug{margin-top:8px;padding:6px;max-height:48vh;overflow:auto;box-shadow:0 6px 20px rgba(0,0,0,.18)}
+.sug button{display:flex;align-items:center;gap:10px;width:100%;text-align:left;padding:9px 10px;border-radius:12px;min-height:52px}
+.sug button:hover,.sug button:focus-visible{background:var(--pan)}
+.sug button>span{flex:1;min-width:0}.sug b{display:block;font-size:15px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sug small{display:block;color:var(--mut);font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sug svg{flex:none;color:var(--mut)}
+.rk{display:inline-block;font:700 11.5px Inter,sans-serif;color:#fff;background:var(--rk);border-radius:99px;padding:2px 8px;vertical-align:middle;white-space:nowrap}
+.zd{font-size:14px;margin-top:8px}
+.safe{background:var(--pan);border-radius:14px;padding:12px;margin-top:12px}
+.safe h3{display:flex;align-items:center;gap:6px;margin:0 0 8px;font-size:16px}
+.sz{display:flex;justify-content:space-between;gap:10px;align-items:center;border-left:5px solid var(--rk);background:var(--card);border-radius:10px;padding:8px 10px}
+.zl{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.zl span{font-size:12.5px;background:var(--card);border-radius:99px;padding:3px 9px 3px 7px;border-left:6px solid var(--rk)}
+.safe ul{margin:8px 0 0;padding-left:18px;font-size:14px}
+.leg{position:absolute;left:10px;bottom:220px;z-index:600;padding:10px 12px;font-size:13px;max-width:230px}
+.leg div{display:flex;flex-wrap:wrap;gap:4px 10px;margin:6px 0 4px}.leg i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:4px;vertical-align:-1px}
+.leg small{color:var(--mut);font-size:11.5px;line-height:1.3;display:block}
+.alert{position:absolute;left:10px;right:10px;bottom:160px;z-index:650;background:#d63a2f;color:#fff;border-radius:14px;padding:10px 12px;display:flex;align-items:center;gap:8px;font-weight:600;box-shadow:0 4px 14px rgba(0,0,0,.25)}
+.alert span{flex:1}.alert button{background:#fff3;color:#fff;border-radius:10px;min-height:38px;padding:0 12px}
+.pinm span{display:block;width:30px;height:30px;border-radius:50%;border:4px solid #fff;box-shadow:0 2px 8px rgba(0,0,0,.4);cursor:grab}
+.pf{position:relative;margin:0}.pf .tag{position:absolute;left:8px;top:8px;background:#000b;color:#fff;font-size:12px;font-weight:700;border-radius:8px;padding:3px 8px}.pf .tag.ok{background:#2e9a4ecc}
+.thf{position:relative;display:block}.thf i{position:absolute;right:3px;bottom:3px;background:#000a;color:#fff;font:600 10px Inter;font-style:normal;border-radius:5px;padding:0 4px}
+.acts .al,.acts [data-alert]{grid-column:1/-1}
+.sug .rk,.sz .rk{flex:none}
+.ptop .fabs{position:static;flex-direction:row;align-items:center;overflow-x:auto;gap:6px;margin-top:8px;padding-bottom:4px;scrollbar-width:none}
+.ptop .fab{min-height:40px;padding:0 12px;font-size:13.5px;white-space:nowrap;flex:none}
+.ptop .fab .i{width:18px;height:18px}
+.more-ph{display:flex;align-items:center;gap:6px;font-size:14px;font-weight:600;margin-top:8px;color:var(--acc)}
 .card{background:var(--card);border-radius:18px;padding:14px;box-shadow:0 1px 2px rgba(0,40,30,.06),0 8px 24px rgba(0,40,30,.07)}
 .mt{margin-top:12px}
 .sec{font-size:15px;font-weight:700;margin:18px 4px 8px;font-family:"Inter Tight"}
@@ -189,16 +217,22 @@ label.l{display:block;font-size:13px;font-weight:600;color:var(--mut);margin:0 0
      <div class="sep"></div>
      <div class="odr" id="rd"><span class="pin d"></span><input id="d" list="dl" placeholder="Destino: toca el mapa o escribe" aria-label="Destino"><button type="button" id="sw" title="Intercambiar" aria-label="Intercambiar origen y destino"><svg class="i"><use href="#i-swap"/></svg></button><button type="button" data-adr="d" title="Buscar dirección" aria-label="Buscar dirección de destino"><svg class="i"><use href="#i-search"/></svg></button></div>
     </div>
+    <div class="sug card" id="sug" role="listbox" aria-label="Sugerencias" hidden></div>
     <datalist id="dl"></datalist>
     <div class="hint" id="hint" role="status"></div>
-   </div>
-   <div class="fabs">
+   <div class="fabs" role="toolbar" aria-label="Herramientas del mapa">
+    <button type="button" class="fab" id="floc" aria-pressed="false" title="Seguir mi ubicación en el mapa"><svg class="i"><use href="#i-gps"/></svg>Yo</button>
+    <button type="button" class="fab" id="frisk" aria-pressed="false"><svg class="i" viewBox="0 0 24 24"><path d="M12 3 4 6v6c0 5 3.5 8 8 9 4.5-1 8-4 8-9V6z"/></svg>Riesgo</button>
+    <button type="button" class="fab" id="fnear" aria-pressed="false"><svg class="i"><use href="#i-search"/></svg>Buses cerca</button>
     <button type="button" class="fab" id="fbus" aria-pressed="false"><svg class="i"><use href="#i-bus"/></svg>Ver un bus</button>
+   </div>
    </div>
    <div class="busq card" id="busq" hidden>
     <div style="display:flex;gap:8px;align-items:center"><input id="bq" placeholder="Código o empresa: 1244, IO-76, Etupsa…" aria-label="Buscar recorrido de bus"><button type="button" id="bqx" aria-label="Cerrar"><svg class="i"><use href="#i-x"/></svg></button></div>
     <div class="res" id="bres"></div>
    </div>
+   <div class="leg card" id="leg" hidden></div>
+   <div class="alert" id="alert" role="status" hidden><svg class="i"><use href="#i-flag"/></svg><span></span><button type="button">Cancelar</button></div>
    <div class="pbot" id="pbot"></div>
   </section>
 
@@ -211,6 +245,8 @@ label.l{display:block;font-size:13px;font-weight:600;color:var(--mut);margin:0 0
   <section class="view" id="v-consejos" hidden>
    <div class="card"><div class="tip"><span class="ic"><svg class="i"><use href="#i-map"/></svg></span><div><h3>Cómo usarla</h3><p>1) En <b>Mapa</b> marca tu origen (o toca el botón de ubicación) y tu destino. 2) En <b>Ruta</b> elige <b>Bus</b> o <b>Tren y Metropolitano</b> y abre una opción para ver dónde tomarlo, dónde bajar y el recorrido en el mapa.</p></div></div></div>
    <div class="card"><div class="tip"><span class="ic"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></span><div><h3>Evita la hora punta</h3><p>De 6:30 a 9:30 y de 17:30 a 20:30 todo va lleno. Sal 20 a 30 min antes si puedes. La app te avisa si tu hora es punta o si la línea ya cerró.</p></div></div></div>
+   <div class="card"><div class="tip"><span class="ic"><svg class="i"><use href="#i-map"/></svg></span><div><h3>Lo que puedes hacer en el mapa</h3><p>Escribe un lugar, una dirección o pega coordenadas y verás sugerencias con su punto en el mapa. Arrastra los puntos de origen y destino para ajustarlos. <b>Buses cerca</b> lista los buses que pasan a 350 m. <b>Riesgo</b> colorea los distritos según denuncias de robo. <b>Yo</b> sigue tu ubicación, y en cada ruta puedes pedir <b>Avísame cuando deba bajar</b> (vibra al acercarte, con la app abierta). Ideas tomadas de apps como Moovit (alerta de bajada, líneas cercanas) y Citymapper (ruta paso a paso).</p></div></div></div>
+   <div class="card"><div class="tip"><span class="ic"><svg class="i"><use href="#i-info"/></svg></span><div><h3>Lo que dicen los estudios</h3><p>La inseguridad es el principal problema de Lima y Callao para el 80,2% de sus habitantes, y el transporte público el segundo (34,2%) (<a href="https://www.limacomovamos.org/wp-content/uploads/2025/01/EncuestaLCV2024.pdf" target="_blank" rel="noopener">Lima Cómo Vamos 2024</a>). El transporte público avanza en promedio a 8,3 km/h según datos de Moovit citados por el <a href="https://www.bcrp.gob.pe/docs/Publicaciones/Reporte-Inflacion/2024/diciembre/reporte-de-inflacion-diciembre-2024-recuadro-3.pdf" target="_blank" rel="noopener">BCRP</a>: por eso los tiempos en bus son aproximados y en hora punta pueden alargarse. El nivel de riesgo usa las <a href="https://www.datosabiertos.gob.pe/dataset/denuncias-policiales" target="_blank" rel="noopener">denuncias policiales de la PNP</a> (datos abiertos) y la población del censo 2025.</p></div></div></div>
    <div class="card"><div class="tip"><span class="ic"><svg class="i" viewBox="0 0 24 24"><path d="M12 3 4 6v6c0 5 3.5 8 8 9 4.5-1 8-4 8-9V6z"/></svg></span><div><h3>Viaja seguro</h3><p>Celular guardado al subir y bajar, mochila adelante, de noche paraderos iluminados. Comparte tu ruta. Emergencias: Policía 105.</p></div></div></div>
    <div class="card"><div class="tip"><span class="ic"><svg class="i" viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="12" rx="2"/><path d="M3 10h18"/></svg></span><div><h3>Pasajes</h3><p>Línea 1: S/ 1.50 con su tarjeta. Metropolitano: S/ 3.20 con tarjeta Metropolitano o Lima Pass. Buses tradicionales: aprox. S/ 1.50 a S/ 3.00 en efectivo o Yape según la distancia. Escolares y universitarios pagan medio pasaje.</p></div></div></div>
    <div class="card"><div class="tip"><span class="ic"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="5" r="2"/><path d="M12 8v6M8 21l4-7 4 7M7 11h10"/></svg></span><div><h3>Accesibilidad</h3><p>Línea 1 con ascensores y escaleras mecánicas; Metropolitano con embarque a nivel y rampas. Asientos reservados para embarazadas, adultos mayores y personas con discapacidad.</p></div></div></div>
@@ -227,6 +263,7 @@ label.l{display:block;font-size:13px;font-weight:600;color:var(--mut);margin:0 0
 </div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <script src="data/buses.js"></script>
+<script src="data/zonas.js"></script>
 <script>
 {
 /* ---------- DATOS ---------- */
@@ -775,6 +812,9 @@ function route(oAcc,dAcc,p){
 
 
 
+
+
+
 /* ---------- INTERFAZ ---------- */
 const $=id=>document.getElementById(id);
 const soles=v=>"S/ "+v.toFixed(2);
@@ -792,7 +832,7 @@ const BUS=BUSDATA.trim().split("\n").map(r=>r.split("|"));
 const BDIR=new Map(BUS.map(r=>[r[0],r[1]]));
 const fast=(a,b)=>{const x=(b[1]-a[1])*108.9,y=(b[0]-a[0])*110.6;return Math.sqrt(x*x+y*y)};
 function nearest(r,pt){let bi=-1,bd=9;for(let i=0;i<r.p.length;i++){const d=fast(r.p[i],pt);if(d<bd){bd=d;bi=i}}return[bi,bd]}
-const FOTOS=[{"k": "c:1097", "src": "fotos/f00.jpg", "autor": "Fabco09", "lic": "CC BY 4.0", "page": "https://commons.wikimedia.org/wiki/File:Ruta_1097_300825_Etrascpsa_Modasa_Titan_Urbano_2024_Volkswagen_17.230_OD.jpg"}, {"k": "c:1099", "src": "fotos/f01.jpg", "autor": "Fabco09", "lic": "CC BY 4.0", "page": "https://commons.wikimedia.org/wiki/File:Ruta_1099_021125_Lubarsa_Luis_Banchero_Rossi_S.A._Drimbus_Urbano_Hyundai_Aero_City.jpg"}, {"k": "c:1238", "src": "fotos/f02.jpg", "autor": "Fabco09", "lic": "CC BY 4.0", "page": "https://commons.wikimedia.org/wiki/File:Ruta_1238_300825_San_Felipe_Express_S.A.C._Marcopolo_Torino_2007_Mercedes-Benz_OF-1721_59.jpg"}, {"k": "c:1240", "src": "fotos/f03.jpg", "autor": "Fabco09", "lic": "CC BY 4.0", "page": "https://commons.wikimedia.org/wiki/File:Ruta_1240_300825_Vipusa_Virgen_de_La_Puerta_S.A._Modasa_Titan_Volkswagen_17.210_OD.jpg"}, {"k": "c:1244", "src": "fotos/f04.jpg", "autor": "Fabco09", "lic": "CC BY 4.0", "page": "https://commons.wikimedia.org/wiki/File:Ruta_1244_011125_Etupsa_73_Caio_Apache_Vip_IV_Mercedes-Benz_OF-1721_59_BlueTec_5.jpg"}, {"k": "c:1261", "src": "fotos/f05.jpg", "autor": "El Surquillano", "lic": "CC0", "page": "https://commons.wikimedia.org/wiki/File:Bus_Ruta_1261_Av._Angamos,_Surquillo.jpg"}, {"k": "e:translima", "src": "fotos/f06.jpg", "autor": "KK70088", "lic": "CC BY-SA 2.0", "page": "https://commons.wikimedia.org/wiki/File:Translima_S.A._A7G-753_(41640346340).jpg"}, {"k": "e:urano tours", "src": "fotos/f07.jpg", "autor": "KK70088", "lic": "CC BY-SA 2.0", "page": "https://commons.wikimedia.org/wiki/File:Urano_Tours_S.A.,_Lima,_Peru._ASD-855_(43509034101).jpg"}, {"k": "e:nueva america", "src": "fotos/f08.jpg", "autor": "KK70088", "lic": "CC BY-SA 2.0", "page": "https://commons.wikimedia.org/wiki/File:Empresa_De_Transportes_Servicios_Nueva_America_S.A._ALZ-821_(42019926375).jpg"}, {"k": "e:holding real express|holrex", "src": "fotos/f09.jpg", "autor": "KK70088", "lic": "CC BY-SA 2.0", "page": "https://commons.wikimedia.org/wiki/File:Grupo_Holrex_S.A.,_HRE_Express,_Lima,_Peru._T1S-760_(29532804428).jpg"}, {"k": "e:\\(chama\\)", "src": "fotos/f10.jpg", "autor": "KK70088", "lic": "CC BY-SA 2.0", "page": "https://commons.wikimedia.org/wiki/File:E.T._Unidos_Chama_S.A.,_Lima,_Peru._DOC-784.jpg"}, {"k": "e:etupsa", "src": "fotos/f11.jpg", "autor": "Fabco09", "lic": "CC0", "page": "https://commons.wikimedia.org/wiki/File:Ruta_8201_Etupsa_73_Modasa_Tit%C3%A1n_Volkswagen_17.210_OD.jpg"}, {"k": "e:etrascpsa", "src": "fotos/f12.jpg", "autor": "Fabco09", "lic": "CC0", "page": "https://commons.wikimedia.org/wiki/File:Ruta_8306_Etrascpsa_Modasa_Tit%C3%A1n.jpg"}, {"k": "e:lubarsa", "src": "fotos/f13.jpg", "autor": "Fabco09", "lic": "CC BY 4.0", "page": "https://commons.wikimedia.org/wiki/File:Ruta_1099_031125_Luis_Banchero_Rossi_S.A_Lubarsa_Lim_Lim.jpg"}, {"k": "e:vipusa", "src": "fotos/f14.jpg", "autor": "Fabco09", "lic": "CC0", "page": "https://commons.wikimedia.org/wiki/File:Ruta_8109_Vipusa_Modasa_Tit%C3%A1n_Volkswagen_17.210_OD.jpg"}, {"k": "e:etsibosa", "src": "fotos/f15.jpg", "autor": "Fabco09", "lic": "CC0", "page": "https://commons.wikimedia.org/wiki/File:Ruta_8209_Etsibosa_Cinca_Urbano_Ashok_Leyland_Eagle_816.jpg"}, {"k": "e:roluesa", "src": "fotos/f16.jpg", "autor": "Fabco09", "lic": "CC0", "page": "https://commons.wikimedia.org/wiki/File:Ruta_8110_Roluesa_S.A.C._King_Long_XMQ6120BCW4.jpg"}, {"k": "e:nuevo peru", "src": "fotos/f17.jpg", "autor": "Fabco09", "lic": "CC0", "page": "https://commons.wikimedia.org/wiki/File:Ruta_8111_Nuevo_Per%C3%BA_Caio_Apache_Vip.jpg"}, {"k": "e:etsajosa", "src": "fotos/f18.jpg", "autor": "Fabco09", "lic": "CC0", "page": "https://commons.wikimedia.org/wiki/File:Ruta_8504_San_Jos%C3%A9_S.A._ETSAJOSA_Higer_KLQ6125GC4.jpg"}, {"k": "e:san judas tadeo", "src": "fotos/f19.jpg", "autor": "Fabco09", "lic": "CC0", "page": "https://commons.wikimedia.org/wiki/File:Ruta_8506_San_Judas_Tadeo_S.A._Modasa_Apolo_Agrale_MA_9.0_TCA.jpg"}, {"k": "e:etcapesa", "src": "fotos/f20.jpg", "autor": "Fabco09", "lic": "CC0", "page": "https://commons.wikimedia.org/wiki/File:Ruta_8515_Capitales_Peruanos_S.A._Etcapesa_King_Long_XMQ6940G.jpg"}, {"k": "e:etul4sa", "src": "fotos/f21.jpg", "autor": "Fabco09", "lic": "CC BY 4.0", "page": "https://commons.wikimedia.org/wiki/File:Ruta_8406_080125_Etul4sa_Nueva_Galaxia_S.A._Metalval_Tigre_I_Mercedes-Benz_OF-1721_59_BlueTec_5.jpg"}, {"k": "e:galilea", "src": "fotos/f22.jpg", "autor": "Fabco09", "lic": "CC0", "page": "https://commons.wikimedia.org/wiki/File:Ruta_IO32B_Galilea_Express_S.A._Comil_Svelto_2012_Mercedes-Benz_OF-1721_59.jpg"}, {"k": "e:red lima movil", "src": "fotos/f23.jpg", "autor": "Fabco09", "lic": "CC0", "page": "https://commons.wikimedia.org/wiki/File:Ruta_8503_Red_Lima_M%C3%B3vil_S.A._Marcopolo_Volare_W9.jpg"}, {"k": "e:etuchisa|los chinos", "src": "fotos/f24.jpg", "autor": "Fabco09", "lic": "CC0", "page": "https://commons.wikimedia.org/wiki/File:Ruta_1802_Los_Chinos_S.A._ETUCHISA_Metalbus_Urbano_1G_Mercedes_Benz_OF-1721_59_Euro_II.jpg"}, {"k": "e:vargasant", "src": "fotos/f25.jpg", "autor": "Fabco09", "lic": "CC0", "page": "https://commons.wikimedia.org/wiki/File:Ruta_4512_Vargasant_S.A.C._Apple_Bus_Alfa_Mercedes-Benz_OF-914.jpg"}, {"k": "e:santo cristo\\)", "src": "fotos/f26.jpg", "autor": "Fabco09", "lic": "CC BY 4.0", "page": "https://commons.wikimedia.org/wiki/File:Ruta_4703_200125_Santo_Cristo_S.A._Innovabus_Urbano_Hyundai_County_III.jpg"}, {"k": "e:deluxe", "src": "fotos/f27.jpg", "autor": "Mcemiaj", "lic": "CC BY-SA 3.0", "page": "https://commons.wikimedia.org/wiki/File:Bus_peruano_E.T._DeLuxe_ruta_%22C%22_Cerro_Candela_-_Parada_,_Lima,_Per%C3%BA.jpg"}, {"k": "e:salvador", "src": "fotos/f28.jpg", "autor": "Fabco09", "lic": "CC0", "page": "https://commons.wikimedia.org/wiki/File:Ruta_8214_Salvador_S.A.C._Marcopolo_Torino_2014_Iveco_170S28.jpg"}, {"k": "e:etersac", "src": "fotos/f29.jpg", "autor": "Fabco09", "lic": "CC0", "page": "https://commons.wikimedia.org/wiki/File:Ruta_1801_Etersac_Modasa_Tit%C3%A1n_Urbano_Volkswagen_17.210_OD.jpg"}, {"k": "e:zevallos", "src": "fotos/f30.jpg", "autor": "Fabco09", "lic": "CC0", "page": "https://commons.wikimedia.org/wiki/File:Ruta_8714_Zevallos_Custer_Denway_GZ6701.jpg"}, {"k": "e:unidad de villa", "src": "fotos/f31.jpg", "autor": "Fabco09", "lic": "CC BY 4.0", "page": "https://commons.wikimedia.org/wiki/File:Ruta_8724_Nissan_Urvan_NV350_E.T._Unidad_de_Villa_S.A.jpg"}, {"k": "e:las flores", "src": "fotos/f32.jpg", "autor": "KK70088", "lic": "CC BY-SA 2.0", "page": "https://commons.wikimedia.org/wiki/File:P_Las_Flores,_Lima,_Peru._(41640346260).jpg"}, {"k": "e:el rapido", "src": "fotos/f33.jpg", "autor": "Felipe Lazo", "lic": "CC BY 4.0", "page": "https://commons.wikimedia.org/wiki/File:Ruta_8112_El_R%C3%A1pido_la_5C.jpg"}, {"k": "e:aerodirecto", "src": "fotos/f34.jpg", "autor": "(SVPG)", "lic": "CC0", "page": "https://commons.wikimedia.org/wiki/File:Aerodirecto_Centro.jpg"}, {"k": "c:IO-76", "src": "fotos/f35.jpg", "autor": "Alonso Ugaz Yabar", "lic": "CC BY 4.0", "page": "https://commons.wikimedia.org/wiki/File:Ruta_IO76.jpg"}, {"k": "c:OM-14", "src": "fotos/f36.jpg", "autor": "Fabco09", "lic": "CC0", "page": "https://commons.wikimedia.org/wiki/File:Ruta_OM14_Nueva_Galaxia.jpg"}, {"k": "c:IO-06", "src": "fotos/f37.jpg", "autor": "Fabco09", "lic": "CC0", "page": "https://commons.wikimedia.org/wiki/File:Ruta_IO06_Holding_Express_Metalpar_Pucar%C3%A1.jpg"}, {"k": "c:OM-21", "src": "fotos/f38.jpg", "autor": "Fabco09", "lic": "CC0", "page": "https://commons.wikimedia.org/wiki/File:Ruta_OM21_Holding_Express_Custer_hacia_Miraflores_Toyota_Coaster.jpg"}, {"k": "c:IO-30B", "src": "fotos/f39.jpg", "autor": "Fabco09", "lic": "CC0", "page": "https://commons.wikimedia.org/wiki/File:Ruta_IO30B_Holding_Real_Express_Nissan_Civilian.jpg"}, {"k": "c:IO-32B", "src": "fotos/f40.jpg", "autor": "Fabco09", "lic": "CC0", "page": "https://commons.wikimedia.org/wiki/File:Ruta_IO32B_Galilea_Express_S.A._Comil_Svelto_2012_Mercedes-Benz_OF-1721_59.jpg"}, {"k": "c:NH-25", "src": "fotos/f41.jpg", "autor": "Fabco09", "lic": "CC0", "page": "https://commons.wikimedia.org/wiki/File:Ruta_NH25_5_Continentes_S.A._Toyota_Coaster_High_Roof.jpg"}, {"k": "c:OM-16", "src": "fotos/f42.jpg", "autor": "Fabco09", "lic": "CC0", "page": "https://commons.wikimedia.org/wiki/File:Ruta_OM16_Consorcio_Santa_B%C3%A1rbara_S.A._Apple_Bus_Astro_Iveco_CC_170E22.jpg"}, {"k": "c:OM-18", "src": "fotos/f43.jpg", "autor": "ItsIker", "lic": "CC BY 4.0", "page": "https://commons.wikimedia.org/wiki/File:Ruta_OM18.jpg"}, {"k": "c:OM-19", "src": "fotos/f44.jpg", "autor": "Fabco09", "lic": "CC0", "page": "https://commons.wikimedia.org/wiki/File:Ruta_OM19_Real_Express_Custer.jpg"}, {"k": "c:OM-77", "src": "fotos/f45.jpg", "autor": "Fabco09", "lic": "CC0", "page": "https://commons.wikimedia.org/wiki/File:Ruta_OM77_Adonai_S.A._Toyota_Coaster.jpg"}, {"k": "c:IM-18", "src": "fotos/f46.jpg", "autor": "autor desconocido", "lic": "CC BY 4.0", "page": "https://commons.wikimedia.org/wiki/File:Ruta_IM18.jpg"}, {"k": "c:IM-04", "src": "fotos/f47.jpg", "autor": "Matvte1901", "lic": "CC BY 4.0", "page": "https://commons.wikimedia.org/wiki/File:Ruta_IM04_(Lima).jpg"}, {"k": "c:CR-71", "src": "fotos/f48.jpg", "autor": "Felipe Lazo", "lic": "CC BY 4.0", "page": "https://commons.wikimedia.org/wiki/File:Ruta_CR71.jpg"}, {"k": "c:CR-24", "src": "fotos/f49.jpg", "autor": "ItsIker", "lic": "CC BY 4.0", "page": "https://commons.wikimedia.org/wiki/File:Ruta_B_de_CR24.jpg"}, {"k": "c:1801", "src": "fotos/f50.jpg", "autor": "Fabco09", "lic": "CC0", "page": "https://commons.wikimedia.org/wiki/File:Ruta_1801_Etersac_Milenio_Urbano_Mercedes-Benz_OF-1721_BlueTec_5.jpg"}];
+const FOTOS=[{"k": "c:1097", "src": "fotos/f00.jpg", "autor": "Fabco09", "lic": "CC BY 4.0", "page": "https://commons.wikimedia.org/wiki/File:Ruta_1097_300825_Etrascpsa_Modasa_Titan_Urbano_2024_Volkswagen_17.230_OD.jpg"}, {"k": "c:1099", "src": "fotos/f01.jpg", "autor": "Fabco09", "lic": "CC BY 4.0", "page": "https://commons.wikimedia.org/wiki/File:Ruta_1099_021125_Lubarsa_Luis_Banchero_Rossi_S.A._Drimbus_Urbano_Hyundai_Aero_City.jpg"}, {"k": "c:1238", "src": "fotos/f02.jpg", "autor": "Fabco09", "lic": "CC BY 4.0", "page": "https://commons.wikimedia.org/wiki/File:Ruta_1238_300825_San_Felipe_Express_S.A.C._Marcopolo_Torino_2007_Mercedes-Benz_OF-1721_59.jpg"}, {"k": "c:1240", "src": "fotos/f03.jpg", "autor": "Fabco09", "lic": "CC BY 4.0", "page": "https://commons.wikimedia.org/wiki/File:Ruta_1240_300825_Vipusa_Virgen_de_La_Puerta_S.A._Modasa_Titan_Volkswagen_17.210_OD.jpg"}, {"k": "c:1244", "src": "fotos/f04.jpg", "autor": "Fabco09", "lic": "CC BY 4.0", "page": "https://commons.wikimedia.org/wiki/File:Ruta_1244_011125_Etupsa_73_Caio_Apache_Vip_IV_Mercedes-Benz_OF-1721_59_BlueTec_5.jpg"}, {"k": "c:1261", "src": "fotos/f05.jpg", "autor": "El Surquillano", "lic": "CC0", "page": "https://commons.wikimedia.org/wiki/File:Bus_Ruta_1261_Av._Angamos,_Surquillo.jpg"}, {"k": "e:translima", "src": "fotos/f06.jpg", "autor": "KK70088", "lic": "CC BY-SA 2.0", "page": "https://commons.wikimedia.org/wiki/File:Translima_S.A._A7G-753_(41640346340).jpg"}, {"k": "e:urano tours", "src": "fotos/f07.jpg", "autor": "KK70088", "lic": "CC BY-SA 2.0", "page": "https://commons.wikimedia.org/wiki/File:Urano_Tours_S.A.,_Lima,_Peru._ASD-855_(43509034101).jpg"}, {"k": "e:nueva america", "src": "fotos/f08.jpg", "autor": "KK70088", "lic": "CC BY-SA 2.0", "page": "https://commons.wikimedia.org/wiki/File:Empresa_De_Transportes_Servicios_Nueva_America_S.A._ALZ-821_(42019926375).jpg"}, {"k": "e:holding real express|holrex", "src": "fotos/f09.jpg", "autor": "KK70088", "lic": "CC BY-SA 2.0", "page": "https://commons.wikimedia.org/wiki/File:Grupo_Holrex_S.A.,_HRE_Express,_Lima,_Peru._T1S-760_(29532804428).jpg"}, {"k": "e:\\(chama\\)", "src": "fotos/f10.jpg", "autor": "KK70088", "lic": "CC BY-SA 2.0", "page": "https://commons.wikimedia.org/wiki/File:E.T._Unidos_Chama_S.A.,_Lima,_Peru._DOC-784.jpg"}, {"k": "e:etupsa", "src": "fotos/f11.jpg", "autor": "Fabco09", "lic": "CC0", "page": "https://commons.wikimedia.org/wiki/File:Ruta_8201_Etupsa_73_Modasa_Tit%C3%A1n_Volkswagen_17.210_OD.jpg"}, {"k": "e:etrascpsa", "src": "fotos/f12.jpg", "autor": "Fabco09", "lic": "CC0", "page": "https://commons.wikimedia.org/wiki/File:Ruta_8306_Etrascpsa_Modasa_Tit%C3%A1n.jpg"}, {"k": "e:lubarsa", "src": "fotos/f13.jpg", "autor": "Fabco09", "lic": "CC BY 4.0", "page": "https://commons.wikimedia.org/wiki/File:Ruta_1099_031125_Luis_Banchero_Rossi_S.A_Lubarsa_Lim_Lim.jpg"}, {"k": "e:vipusa", "src": "fotos/f14.jpg", "autor": "Fabco09", "lic": "CC0", "page": "https://commons.wikimedia.org/wiki/File:Ruta_8109_Vipusa_Modasa_Tit%C3%A1n_Volkswagen_17.210_OD.jpg"}, {"k": "e:etsibosa", "src": "fotos/f15.jpg", "autor": "Fabco09", "lic": "CC0", "page": "https://commons.wikimedia.org/wiki/File:Ruta_8209_Etsibosa_Cinca_Urbano_Ashok_Leyland_Eagle_816.jpg"}, {"k": "e:roluesa", "src": "fotos/f16.jpg", "autor": "Fabco09", "lic": "CC0", "page": "https://commons.wikimedia.org/wiki/File:Ruta_8110_Roluesa_S.A.C._King_Long_XMQ6120BCW4.jpg"}, {"k": "e:nuevo peru", "src": "fotos/f17.jpg", "autor": "Fabco09", "lic": "CC0", "page": "https://commons.wikimedia.org/wiki/File:Ruta_8111_Nuevo_Per%C3%BA_Caio_Apache_Vip.jpg"}, {"k": "e:etsajosa", "src": "fotos/f18.jpg", "autor": "Fabco09", "lic": "CC0", "page": "https://commons.wikimedia.org/wiki/File:Ruta_8504_San_Jos%C3%A9_S.A._ETSAJOSA_Higer_KLQ6125GC4.jpg"}, {"k": "e:san judas tadeo", "src": "fotos/f19.jpg", "autor": "Fabco09", "lic": "CC0", "page": "https://commons.wikimedia.org/wiki/File:Ruta_8506_San_Judas_Tadeo_S.A._Modasa_Apolo_Agrale_MA_9.0_TCA.jpg"}, {"k": "e:etcapesa", "src": "fotos/f20.jpg", "autor": "Fabco09", "lic": "CC0", "page": "https://commons.wikimedia.org/wiki/File:Ruta_8515_Capitales_Peruanos_S.A._Etcapesa_King_Long_XMQ6940G.jpg"}, {"k": "e:etul4sa", "src": "fotos/f21.jpg", "autor": "Fabco09", "lic": "CC BY 4.0", "page": "https://commons.wikimedia.org/wiki/File:Ruta_8406_080125_Etul4sa_Nueva_Galaxia_S.A._Metalval_Tigre_I_Mercedes-Benz_OF-1721_59_BlueTec_5.jpg"}, {"k": "e:galilea", "src": "fotos/f22.jpg", "autor": "Fabco09", "lic": "CC0", "page": "https://commons.wikimedia.org/wiki/File:Ruta_IO32B_Galilea_Express_S.A._Comil_Svelto_2012_Mercedes-Benz_OF-1721_59.jpg"}, {"k": "e:red lima movil", "src": "fotos/f23.jpg", "autor": "Fabco09", "lic": "CC0", "page": "https://commons.wikimedia.org/wiki/File:Ruta_8503_Red_Lima_M%C3%B3vil_S.A._Marcopolo_Volare_W9.jpg"}, {"k": "e:etuchisa|los chinos", "src": "fotos/f24.jpg", "autor": "Fabco09", "lic": "CC0", "page": "https://commons.wikimedia.org/wiki/File:Ruta_1802_Los_Chinos_S.A._ETUCHISA_Metalbus_Urbano_1G_Mercedes_Benz_OF-1721_59_Euro_II.jpg"}, {"k": "e:vargasant", "src": "fotos/f25.jpg", "autor": "Fabco09", "lic": "CC0", "page": "https://commons.wikimedia.org/wiki/File:Ruta_4512_Vargasant_S.A.C._Apple_Bus_Alfa_Mercedes-Benz_OF-914.jpg"}, {"k": "e:santo cristo\\)", "src": "fotos/f26.jpg", "autor": "Fabco09", "lic": "CC BY 4.0", "page": "https://commons.wikimedia.org/wiki/File:Ruta_4703_200125_Santo_Cristo_S.A._Innovabus_Urbano_Hyundai_County_III.jpg"}, {"k": "e:deluxe", "src": "fotos/f27.jpg", "autor": "Mcemiaj", "lic": "CC BY-SA 3.0", "page": "https://commons.wikimedia.org/wiki/File:Bus_peruano_E.T._DeLuxe_ruta_%22C%22_Cerro_Candela_-_Parada_,_Lima,_Per%C3%BA.jpg"}, {"k": "e:salvador", "src": "fotos/f28.jpg", "autor": "Fabco09", "lic": "CC0", "page": "https://commons.wikimedia.org/wiki/File:Ruta_8214_Salvador_S.A.C._Marcopolo_Torino_2014_Iveco_170S28.jpg"}, {"k": "e:etersac", "src": "fotos/f29.jpg", "autor": "Fabco09", "lic": "CC0", "page": "https://commons.wikimedia.org/wiki/File:Ruta_1801_Etersac_Modasa_Tit%C3%A1n_Urbano_Volkswagen_17.210_OD.jpg"}, {"k": "e:zevallos", "src": "fotos/f30.jpg", "autor": "Fabco09", "lic": "CC0", "page": "https://commons.wikimedia.org/wiki/File:Ruta_8714_Zevallos_Custer_Denway_GZ6701.jpg"}, {"k": "e:unidad de villa", "src": "fotos/f31.jpg", "autor": "Fabco09", "lic": "CC BY 4.0", "page": "https://commons.wikimedia.org/wiki/File:Ruta_8724_Nissan_Urvan_NV350_E.T._Unidad_de_Villa_S.A.jpg"}, {"k": "e:las flores", "src": "fotos/f32.jpg", "autor": "KK70088", "lic": "CC BY-SA 2.0", "page": "https://commons.wikimedia.org/wiki/File:P_Las_Flores,_Lima,_Peru._(41640346260).jpg"}, {"k": "e:el rapido", "src": "fotos/f33.jpg", "autor": "Felipe Lazo", "lic": "CC BY 4.0", "page": "https://commons.wikimedia.org/wiki/File:Ruta_8112_El_R%C3%A1pido_la_5C.jpg"}, {"k": "e:aerodirecto", "src": "fotos/f34.jpg", "autor": "(SVPG)", "lic": "CC0", "page": "https://commons.wikimedia.org/wiki/File:Aerodirecto_Centro.jpg"}, {"k": "c:IO-76", "src": "fotos/f35.jpg", "autor": "Alonso Ugaz Yabar", "lic": "CC BY 4.0", "page": "https://commons.wikimedia.org/wiki/File:Ruta_IO76.jpg"}, {"k": "c:OM-14", "src": "fotos/f36.jpg", "autor": "Fabco09", "lic": "CC0", "page": "https://commons.wikimedia.org/wiki/File:Ruta_OM14_Nueva_Galaxia.jpg"}, {"k": "c:IO-06", "src": "fotos/f37.jpg", "autor": "Fabco09", "lic": "CC0", "page": "https://commons.wikimedia.org/wiki/File:Ruta_IO06_Holding_Express_Metalpar_Pucar%C3%A1.jpg"}, {"k": "c:OM-21", "src": "fotos/f38.jpg", "autor": "Fabco09", "lic": "CC0", "page": "https://commons.wikimedia.org/wiki/File:Ruta_OM21_Holding_Express_Custer_hacia_Miraflores_Toyota_Coaster.jpg"}, {"k": "c:IO-30B", "src": "fotos/f39.jpg", "autor": "Fabco09", "lic": "CC0", "page": "https://commons.wikimedia.org/wiki/File:Ruta_IO30B_Holding_Real_Express_Nissan_Civilian.jpg"}, {"k": "c:IO-32B", "src": "fotos/f40.jpg", "autor": "Fabco09", "lic": "CC0", "page": "https://commons.wikimedia.org/wiki/File:Ruta_IO32B_Galilea_Express_S.A._Comil_Svelto_2012_Mercedes-Benz_OF-1721_59.jpg"}, {"k": "c:NH-25", "src": "fotos/f41.jpg", "autor": "Fabco09", "lic": "CC0", "page": "https://commons.wikimedia.org/wiki/File:Ruta_NH25_5_Continentes_S.A._Toyota_Coaster_High_Roof.jpg"}, {"k": "c:OM-16", "src": "fotos/f42.jpg", "autor": "Fabco09", "lic": "CC0", "page": "https://commons.wikimedia.org/wiki/File:Ruta_OM16_Consorcio_Santa_B%C3%A1rbara_S.A._Apple_Bus_Astro_Iveco_CC_170E22.jpg"}, {"k": "c:OM-18", "src": "fotos/f43.jpg", "autor": "ItsIker", "lic": "CC BY 4.0", "page": "https://commons.wikimedia.org/wiki/File:Ruta_OM18.jpg"}, {"k": "c:OM-19", "src": "fotos/f44.jpg", "autor": "Fabco09", "lic": "CC0", "page": "https://commons.wikimedia.org/wiki/File:Ruta_OM19_Real_Express_Custer.jpg"}, {"k": "c:OM-77", "src": "fotos/f45.jpg", "autor": "Fabco09", "lic": "CC0", "page": "https://commons.wikimedia.org/wiki/File:Ruta_OM77_Adonai_S.A._Toyota_Coaster.jpg"}, {"k": "c:IM-18", "src": "fotos/f46.jpg", "autor": "autor desconocido", "lic": "CC BY 4.0", "page": "https://commons.wikimedia.org/wiki/File:Ruta_IM18.jpg"}, {"k": "c:IM-04", "src": "fotos/f47.jpg", "autor": "Matvte1901", "lic": "CC BY 4.0", "page": "https://commons.wikimedia.org/wiki/File:Ruta_IM04_(Lima).jpg"}, {"k": "c:CR-71", "src": "fotos/f48.jpg", "autor": "Felipe Lazo", "lic": "CC BY 4.0", "page": "https://commons.wikimedia.org/wiki/File:Ruta_CR71.jpg"}, {"k": "c:CR-24", "src": "fotos/f49.jpg", "autor": "ItsIker", "lic": "CC BY 4.0", "page": "https://commons.wikimedia.org/wiki/File:Ruta_B_de_CR24.jpg"}, {"k": "c:1801", "src": "fotos/f50.jpg", "autor": "Fabco09", "lic": "CC0", "page": "https://commons.wikimedia.org/wiki/File:Ruta_1801_Etersac_Milenio_Urbano_Mercedes-Benz_OF-1721_BlueTec_5.jpg"}, {"k": "c:AN-04", "src": "fotos/f51.jpg", "autor": "TheSicarXD", "lic": "CC BY-SA 4.0", "page": "https://commons.wikimedia.org/wiki/File:Alimentador_AN-04.jpg"}, {"k": "c:AS-08", "src": "fotos/f52.jpg", "autor": "Fabco09", "lic": "CC BY 4.0", "page": "https://commons.wikimedia.org/wiki/File:Alimentador_AS08_031125_Metropolitano_de_Lima_Modasa_Huanghai_DD6129S71.jpg"}];
 function street(r,i){let n=null;(r.w||[]).forEach(([j,x])=>{if(j<=i)n=x});return n}
 function where(r,i){const s=stopName(r,i),w=street(r,i);return s?"paradero «"+s+"»"+(w?" ("+w+")":""):w?w:null}
 function stopName(r,i){let best=null,bd=.3;(r.s||[]).forEach(([j,n])=>{const d=Math.abs(r.cum[j]-r.cum[i]);if(d<bd){bd=d;best=n}});return best}
@@ -811,7 +851,8 @@ const BCOL=[[/rojit|roja|rojo/,"#cf2e2e"],[/celeste/,"#57b6e6"],[/azul/,"#2353b0
 const busCol=n=>{const s=norm(n);for(const c of BCOL)if(c[0].test(s))return c[1];return"#e3e8e5"};
 function busSVG(code,col){const win=[0,1,2,3,4].map(i=>`<rect x="${20+i*26}" y="30" width="22" height="20" rx="3" fill="#24363d"/>`).join("");
  return`<svg viewBox="0 0 200 104" aria-hidden="true"><path d="M10 22a10 10 0 0 1 10-10h150c10 0 18 10 20 24l2 40a6 6 0 0 1-6 6H16a6 6 0 0 1-6-6z" fill="${col}" stroke="#00000033"/><path d="M156 28h20c5 0 8 4 9 10l2 16h-31z" fill="#24363d"/>${win}<rect x="10" y="60" width="140" height="7" fill="#8fa39a"/><rect x="18" y="15" width="112" height="13" rx="3" fill="#111"/><text x="74" y="25.5" text-anchor="middle" font-family="Inter Tight,Inter,sans-serif" font-weight="800" font-size="10.5" fill="#ffb627">${esc(code)}</text><circle cx="44" cy="82" r="12" fill="#1d1d1d"/><circle cx="44" cy="82" r="5" fill="#9aa"/><circle cx="160" cy="82" r="12" fill="#1d1d1d"/><circle cx="160" cy="82" r="5" fill="#9aa"/></svg>`}
-const busFoto=r=>fotoDe(busCode(r),busName(r)+" "+(r.op||""));
+const REFT=FOTOS.filter(f=>/^c:/.test(f.k)&&!/^c:A[NS]-/.test(f.k)),REFM=FOTOS.filter(f=>/^c:A[NS]-/.test(f.k));
+const busFoto=r=>fotoDe(busCode(r),busName(r)+" "+(r.op||""))||(()=>{const pool=r.k==="m"&&REFM.length?REFM:REFT;if(!pool.length)return null;let h=0;for(const ch of busCode(r)+busName(r))h=(h*31+ch.charCodeAt(0))>>>0;return[pool[h%pool.length],2]})();
 
 /* ---------- opciones de tren y Metropolitano ---------- */
 const MODES=[["bus","Bus","bus"],["tren","Tren","train"],["metro","Metropolitano","bus"]];
@@ -851,7 +892,8 @@ function bottom(){const b=$("pbot");
  const x=cur(),nb=S.opts.bus.length,nt=S.opts.tren.length,nm2=S.opts.metro.length;
  if(!nb&&!nt&&!nm2){b.innerHTML=`<div class="card"><b>No encontré bus ni línea directa.</b><p class="small" style="margin:4px 0 0">Mueve el origen o el destino a una avenida principal.</p></div>`;return}
  b.innerHTML=`<div class="card">${x?`<div style="display:flex;justify-content:space-between;gap:10px;align-items:center"><div style="min-width:0"><div class="small">${MODES.find(m=>m[0]===S.mode)[1]} · opción ${S.open+1} de ${S.opts[S.mode].length}</div><div style="font-weight:700">${optTitle(x)}</div></div><b style="font:800 24px 'Inter Tight';white-space:nowrap">${fmtT(x.time)}</b></div>`:""}
-  <a class="go" href="#ruta" style="margin-top:${x?10:0}px">Ver opciones: ${nb} bus · ${nt} tren · ${nm2} Metropolitano ${ico("arrow")}</a></div>`}
+${(z=>z?`<div class="zd">Tu destino está en <b>${esc(z.n)}</b> · riesgo de robo ${rkBadge(z)}</div>`:"")(zoneOf(P.d.pt))}
+  <a class="go" href="#ruta" style="margin-top:10px">Ver opciones: ${nb} bus · ${nt} tren · ${nm2} Metropolitano ${ico("arrow")}</a></div>`}
 
 /* ---------- pestaña Ruta ---------- */
 function optTitle(x){return x.type==="bus"?`<span class="code">${esc(busCode(x.r))}</span>${esc(busName(x.r))}`:x.legs.map(g=>`<span class="lp" style="background:${L[g.line].c}">${esc(L[g.line].name)}</span>`).join("›")}
@@ -861,14 +903,15 @@ function warnHora(x){const hv=$("h")?.value;if(!hv)return"";const [hh,mm]=hv.spl
  if(t>=21||t<5.5)w.push("De noche: espera en paraderos iluminados y comparte tu ruta.");
  return w.map(s=>`<div class="warn">${esc(s)}</div>`).join("")}
 function head(x,i){const best=i===0?`<span class="best">${["Más rápida","Menos caminata","Más barata"][S.sort]}</span>`:"";
- if(x.type==="bus"){const f=busFoto(x.r),r=x.r;const th=f?`<img src="${esc(f[0].src)}" alt="" loading="lazy">`:`<span class="th">${busSVG(busCode(r),busCol(busName(r)))}</span>`;
+ if(x.type==="bus"){const f=busFoto(x.r),r=x.r;const th=f?`<span class="thf"><img src="${esc(f[0].src)}" alt="" loading="lazy">${f[1]===2?"<i>ref.</i>":""}</span>`:`<span class="th">${busSVG(busCode(r),busCol(busName(r)))}</span>`;
   const wh=where(r,x.i);
   return`${th}<div><div class="ti">${optTitle(x)}${best}</div><div class="su">Tómalo ${wh?"en "+esc(wh):"cerca"} · a ${x.wo} min a pie${x.r.k==="m"?" · alimentador":""}</div></div><div class="tm">${fmtT(x.time)}<small>${x.r.k==="m"?"con tarjeta":"~S/ 1.50–3"}</small></div>`}
  const g=x.legs[0];
  return`<span class="th" style="background:${L[g.line].c};color:#fff;font:800 20px 'Inter Tight'">${g.line==="MET"?"M":"L1"}</span><div><div class="ti">${optTitle(x)}${best}</div><div class="su">Sube en ${esc(g.stops[0])} · ${x.xf?x.xf+" transbordo":"sin transbordo"}</div></div><div class="tm">${fmtT(x.time)}<small>${soles(x.fare)}</small></div>`}
 function bodyBus(x){const r=x.r,f=busFoto(r),a=r.p[x.i],b=r.p[x.j],sn=where(r,x.i),en=where(r,x.j);
  const ruta=[r.f,r.t].filter(Boolean).join(" → ");
- return`${f?`<img class="photo" src="${esc(f[0].src)}" alt="Bus ${f[1]?"de esta ruta":"de la empresa"}" loading="lazy"><div class="cr">${f[1]?"Foto de esta ruta":"Foto de un bus de la empresa (puede ser otra ruta)"} · <a href="${esc(f[0].page)}" target="_blank" rel="noopener">${esc(f[0].autor||"Commons")}</a>, ${esc(f[0].lic)}</div>`:""}
+ return`${f?`<figure class="pf"><img class="photo" src="${esc(f[0].src)}" alt="Foto de un bus" loading="lazy">${f[1]===2?`<span class="tag">Foto referencial</span>`:`<span class="tag ok">${f[1]===1?"Foto de esta ruta":"Foto de la empresa"}</span>`}</figure><div class="cr">${f[1]===1?"Foto real de un bus de esta ruta":f[1]===0?"Foto real de un bus de la empresa (puede ser de otra ruta)":"Foto real de un bus de Lima; el de tu ruta puede tener otro color. Fíjate en el código <b>"+esc(busCode(r))+"</b> del letrero"} · <a href="${esc(f[0].page)}" target="_blank" rel="noopener">${esc(f[0].autor||"Commons")}</a>, ${esc(f[0].lic)}</div>`:""}
+ <a class="more-ph" href="https://www.google.com/search?tbm=isch&q=${encodeURIComponent("bus ruta "+busCode(r)+" "+(BDIR.get(r.r)||r.op||"")+" Lima")}" target="_blank" rel="noopener">${ico("search")}Ver más fotos reales de la ruta ${esc(busCode(r))} en internet</a>
  <ol class="steps">
   <li class="st walk"><div class="dot">${ico("walk")}</div><div><h3>Camina ${sn?"a "+esc(sn):"al paradero"}</h3><p>Unos <b>${x.wo} min</b> a pie (${Math.round(km(P.o.pt,a)*1000)} m).</p><p class="small" data-rev="${a[0]},${a[1]}">Marcado en el mapa como «Sube aquí».</p></div></li>
   <li class="st" style="--c:var(--bus)"><div class="dot">${ico("bus")}</div><div><h3>Toma el bus ${esc(busCode(r))}</h3><span class="board">${esc(busCode(r))} · ${esc(busName(r))}</span>
@@ -876,7 +919,8 @@ function bodyBus(x){const r=x.r,f=busFoto(r),a=r.p[x.i],b=r.p[x.j],sn=where(r,x.
    <p class="small">~${x.rm} min de viaje (${x.ride.toFixed(1)} km) · pasa cada ~${x.wait} min · ${r.k==="m"?"alimentador del Metropolitano, se paga con la tarjeta":"pasaje aprox. S/ 1.50 a S/ 3.00 en efectivo o Yape"}${r.op?" · "+esc(r.op):""}</p></div></li>
   <li class="st walk"><div class="dot">${ico("flag")}</div><div><h3>Bájate ${en?"en "+esc(en):"cerca de tu destino"}</h3><p>Luego camina unos <b>${x.wd} min</b> hasta ${esc(short(P.d.label))}.</p><p class="small" data-rev="${b[0]},${b[1]}">Marcado en el mapa como «Baja aquí».</p></div></li>
  </ol>
- <div class="acts"><a class="pri" href="#mapa">${ico("map")}Ver en el mapa</a><a href="https://www.google.com/maps/dir/?api=1&destination=${a[0]},${a[1]}&travelmode=walking" target="_blank" rel="noopener">${ico("walk")}Ir al paradero</a><button type="button" data-share>${ico("share")}Compartir</button><button type="button" data-inv>${ico("swap")}Regreso</button></div>
+ ${safety(x)}
+ <div class="acts"><a class="pri" href="#mapa">${ico("map")}Ver en el mapa</a><a href="https://www.google.com/maps/dir/?api=1&destination=${a[0]},${a[1]}&travelmode=walking" target="_blank" rel="noopener">${ico("walk")}Ir al paradero</a><button type="button" data-share>${ico("share")}Compartir</button><button type="button" data-inv>${ico("swap")}Regreso</button><button type="button" class="al" data-alert="${b[0]},${b[1]}" data-an="${esc(en||"tu paradero")}">${ico("flag")}Avísame cuando deba bajar</button></div>
  <p class="msg">Recorrido según OpenStreetMap${/^[A-Z]{1,3}-/.test(busCode(r))?"; el código "+esc(busCode(r))+" es el antiguo de la ATU y puede haber cambiado":""}. Confirma en el paradero.</p>`}
 function far(pt,g,end){const st=end?g.stops.at(-1):g.stops[0],d=km(pt,CO.get(g.line+":"+st));if(d<=2)return"";return`Está a ${d.toFixed(1)} km: ${end?"desde la estación toma":"toma"} una combi, bus o mototaxi (unos ${Math.max(5,Math.round(d*4))} min)${end?" hasta tu destino":""}.`}
 function bodyLinea(x){const st=[];
@@ -885,11 +929,12 @@ function bodyLinea(x){const st=[];
   if(i){const xn=XNOTE.get(x.legs[i-1].line+":"+x.legs[i-1].stops.at(-1)+"|"+g.line+":"+g.stops[0]);st.push(`<li class="st walk"><div class="dot">${ico("chg")}</div><div><h3>Cambia a ${esc(l.name)}</h3><p class="small">${esc(xn||"Camina a la estación")} hasta ${esc(g.stops[0])}.</p></div></li>`)}
   st.push(`<li class="st" style="--c:${l.c}"><div class="dot">${g.line==="MET"?"M":"L1"}</div><div><h3>Sube a ${esc(l.name)} en ${esc(g.stops[0])}</h3><span class="board">Dirección ${esc(g.toward)}</span><p>Bájate en <b>${esc(g.stops.at(-1))}</b> · ${g.stops.length-1} parada${g.stops.length>2?"s":""} · ~${Math.round(g.min)} min</p><p class="small">${soles(l.fare)} con ${esc(l.card)} · pasa cada ~${l.wait} min · ${l.h[0]}:00–${l.h[1]}:00 · ${esc(l.acc)}</p>${mid.length?`<details class="ps"><summary>Ver ${mid.length} parada${mid.length>1?"s":""} intermedia${mid.length>1?"s":""}</summary><div class="stops">${mid.map(s=>`<span>${esc(s)}</span>`).join("")}</div></details>`:""}</div></li>`)});
  st.push(`<li class="st walk"><div class="dot">${ico("flag")}</div><div><h3>Llegas a ${esc(short(P.d.label))}</h3><p class="small">${far(P.d.pt,x.legs.at(-1),1)||(x.walkEnd?"Camina unos "+x.walkEnd+" min desde "+esc(x.legs.at(-1).stops.at(-1)):"Llegaste")}</p></div></li>`);
- return`<ol class="steps">${st.join("")}</ol><div class="acts"><a class="pri" href="#mapa">${ico("map")}Ver en el mapa</a><button type="button" data-share>${ico("share")}Compartir</button><button type="button" data-inv style="grid-column:1/-1">${ico("swap")}Ruta de regreso</button></div>`}
+ const zz=x.legs.at(-1),zp=CO.get(zz.line+":"+zz.stops.at(-1));
+ return`<ol class="steps">${st.join("")}</ol>${safety(x)}<div class="acts"><a class="pri" href="#mapa">${ico("map")}Ver en el mapa</a><button type="button" data-share>${ico("share")}Compartir</button><button type="button" data-inv>${ico("swap")}Regreso</button><button type="button" data-alert="${zp[0]},${zp[1]}" data-an="${esc(zz.stops.at(-1))}">${ico("flag")}Avísame al bajar</button></div>`}
 function renderRuta(){const R=$("rt");
  if(!(P.o&&P.d)){R.innerHTML=`<div class="card empty"><h2>Primero marca tu viaje</h2><p>En el mapa toca dónde estás y a dónde vas. Luego aquí verás qué bus o qué línea tomar.</p><a class="go" href="#mapa">${ico("map")}Ir al mapa</a></div>`;return}
  const list=S.opts[S.mode],alt=MODES.find(m=>m[0]!==S.mode&&S.opts[m[0]].length);
- R.innerHTML=`<div class="card"><div class="trip"><span class="pin o"></span><b>${esc(short(P.o.label))}</b><button type="button" class="ed" data-edit>Cambiar</button><span class="pin d"></span><b>${esc(short(P.d.label))}</b></div>
+ R.innerHTML=`<div class="card"><div class="trip"><span class="pin o"></span><b>${esc(short(P.o.label))}</b><button type="button" class="ed" data-edit>Cambiar</button><span class="pin d"></span><b>${esc(short(P.d.label))} ${rkBadge(zoneOf(P.d.pt))}</b></div>
   <details class="more"><summary>Hora de salida: ${esc($("h")?.value||"ahora")}</summary><div class="row"><div><label class="l" for="h">Hora</label><input id="h" type="time"></div><div><label class="l" for="dia">Día</label><select id="dia"><option value="lv">Lunes a viernes</option><option value="s">Sábado</option><option value="d">Domingo / feriado</option></select></div></div></details></div>
   <div class="modes" role="tablist" aria-label="Tipo de transporte">${MODES.map(([k,t,ic])=>{const o=S.opts[k],f=o[0];return`<button type="button" role="tab" data-mode="${k}" aria-pressed="${S.mode===k}"${k!=="bus"?` style="--mc:${L[MID[k]].c}"`:""}><span>${k==="bus"?ico("bus"):`<i class="mk">${k==="tren"?"L1":"M"}</i>`}${t}</span><small>${o.length?(f?fmtT(f.time):"")+" · "+o.length+(o.length>1?" opc.":" opc."):"no conviene"}</small></button>`}).join("")}</div>
   <div class="sorts">${["Más rápido","Caminar menos","Más barato"].map((s,i)=>`<button type="button" data-sort="${i}" aria-pressed="${S.sort===i}">${s}</button>`).join("")}</div>
@@ -907,6 +952,77 @@ function revGeo(){document.querySelectorAll("[data-rev]").forEach(async el=>{con
 function texto(x){return x.type==="bus"?`Ruta ${short(P.o.label)} → ${short(P.d.label)} (${fmtT(x.time)}): toma el bus ${busCode(x.r)} (${busName(x.r)})${where(x.r,x.i)?" en "+where(x.r,x.i):""}, a ${x.wo} min a pie; viaja ~${x.rm} min y bájate ${where(x.r,x.j)?"en "+where(x.r,x.j):"cerca del destino"}. Paradero: https://www.google.com/maps?q=${x.r.p[x.i][0]},${x.r.p[x.i][1]}`
  :`Ruta ${short(P.o.label)} → ${short(P.d.label)} (${fmtT(x.time)}, ${soles(x.fare)}): `+x.legs.map(g=>`${L[g.line].name} de ${g.stops[0]} (dirección ${g.toward}) a ${g.stops.at(-1)}`).join("; luego ")}
 
+
+/* ---------- ZONAS: riesgo de robo por distrito (denuncias PNP) ---------- */
+const LV=["Bajo","Medio","Alto","Muy alto"],LC=["#2e9a4e","#d9a400","#ef7a1a","#d63a2f"];
+const ZN=(window.ZN||[]).map(z=>{const g=z.g.map(r=>{const p=[];let la=0,lo=0;for(let i=0;i<r.length;i+=2){la+=r[i];lo+=r[i+1];p.push([la/1e4,lo/1e4])}return p});
+ const all=g.flat();return{...z,g,bb:[Math.min(...all.map(p=>p[0])),Math.max(...all.map(p=>p[0])),Math.min(...all.map(p=>p[1])),Math.max(...all.map(p=>p[1]))]}});
+function inRing(pt,r){let c=false;for(let i=0,j=r.length-1;i<r.length;j=i++){const [yi,xi]=r[i],[yj,xj]=r[j];if((yi>pt[0])!==(yj>pt[0])&&pt[1]<(xj-xi)*(pt[0]-yi)/(yj-yi)+xi)c=!c}return c}
+function zoneOf(pt){if(!pt)return null;for(const z of ZN){const b=z.bb;if(pt[0]<b[0]||pt[0]>b[1]||pt[1]<b[2]||pt[1]>b[3])continue;let c=false;z.g.forEach(r=>{if(inRing(pt,r))c=!c});if(c)return z}return null}
+const rkBadge=z=>z?`<span class="rk" style="--rk:${LC[z.l]}">${LV[z.l]}</span>`:"";
+function routePts(x){if(!x)return[];if(x.type==="bus"){const [a,b]=x.i<x.j?[x.i,x.j]:[x.j,x.i];return x.r.p.slice(a,b+1)}return x.legs.flatMap(g=>g.stops.map(s=>CO.get(g.line+":"+s)))}
+function zonesOf(x){const pts=[P.o.pt,...routePts(x),P.d.pt],out=[];pts.forEach(p=>{const z=zoneOf(p);if(z&&!out.includes(z))out.push(z)});return out}
+function safety(x){const zs=zonesOf(x),zd=zoneOf(P.d.pt);if(!zs.length)return"";
+ const hv=$("h")?.value||"",hh=+hv.split(":")[0],night=hh>=20||hh<6,worst=Math.max(...zs.map(z=>z.l));
+ const tips=[];if(zd&&zd.l>=2)tips.push("Al llegar, guarda el celular antes de bajar y camina por calles con gente.");if(night)tips.push("Es de noche: espera en paraderos iluminados y comparte tu ruta.");
+ if(worst>=2)tips.push("Ventana del bus cerrada o celular lejos de ella: es un robo frecuente en semáforos.");
+ return`<div class="safe"><h3>${ico("info")}Seguridad en tu ruta</h3>
+ ${zd?`<div class="sz" style="--rk:${LC[zd.l]}"><div><b>Destino: ${esc(zd.n)}</b><br><span class="small">${zd.c.toLocaleString("es-PE")} denuncias de robo y hurto en 12 meses (${zd.t.toFixed(1)} por cada 1000 habitantes)${zd.v!=null?` · ${zd.v>0?"subió":"bajó"} ${Math.abs(zd.v)}% en un año`:""}</span></div>${rkBadge(zd)}</div>`:""}
+ <div class="zl">${zs.filter(z=>z!==zd).map(z=>`<span style="--rk:${LC[z.l]}" title="${LV[z.l]}">${esc(z.n)}</span>`).join("")}</div>
+ ${tips.length?`<ul>${tips.map(t=>`<li>${esc(t)}</li>`).join("")}</ul>`:""}
+ <p class="cr">Nivel según denuncias de robo y hurto registradas por la PNP (nov. 2025 – oct. 2026), por habitante y por km², comparado con los demás distritos de Lima y Callao. Mide el distrito entero, no la calle; donde hay comercio y visitantes suele haber más denuncias.</p></div>`}
+
+/* ---------- sugerencias mientras escribes ---------- */
+const RVC=new Map();
+async function revName(ll){const k=ll[0].toFixed(4)+","+ll[1].toFixed(4);if(RVC.has(k))return RVC.get(k);
+ try{const j=await(await fetch(`https://nominatim.openstreetmap.org/reverse?format=json&zoom=18&lat=${ll[0]}&lon=${ll[1]}`)).json();const a=j.address||{};
+  const n=[[a.road,a.house_number].filter(Boolean).join(" ")||a.amenity||a.shop||a.building,a.suburb||a.neighbourhood||a.city_district||a.city].filter(Boolean).join(", ");RVC.set(k,n||null);return n||null}catch(e){RVC.set(k,null);return null}}
+let SG={w:null,items:[],t:0,q:""};
+function sugShow(w){const v=$(w).value.trim(),box=$("sug");SG.w=w;SG.q=v;if(!v){box.hidden=true;S.prev=null;drawMap(false);return}
+ const items=[],ll=parseLL(v);
+ if(ll){const z=zoneOf(ll);items.push({ic:"gps",n:ll[0].toFixed(5)+", "+ll[1].toFixed(5),sub:"Coordenadas"+(z?" · "+z.n:""),pt:ll,coord:1})}
+ const nv=norm(v);let c=0;
+ for(const [k,o] of OPTS){if(!norm(k).includes(nv))continue;const pt=ptOf(o),z=zoneOf(pt);items.push({ic:o.t==="Estación"?"train":"flag",n:k,sub:o.t+(z&&o.t!=="Distrito"?" · "+z.n:""),pt,key:k});if(++c>=5)break}
+ SG.items=items;sugRender();
+ clearTimeout(SG.t);
+ if(ll)revName(ll).then(n=>{if(n&&SG.q===v&&SG.items[0]?.coord){SG.items[0].n=n;SG.items[0].sub=ll[0].toFixed(5)+", "+ll[1].toFixed(5)+(zoneOf(ll)?" · "+zoneOf(ll).n:"");sugRender();preview(0)}});
+ else if(v.length>=3)SG.t=setTimeout(async()=>{try{const j=await(await fetch("https://nominatim.openstreetmap.org/search?format=json&limit=5&addressdetails=1&countrycodes=pe&viewbox=-77.25,-11.7,-76.6,-12.5&bounded=1&q="+encodeURIComponent(v))).json();
+  if(SG.q!==v)return;j.forEach(r=>{const a=r.address||{},pt=[+r.lat,+r.lon],z=zoneOf(pt);const n=r.name||[a.road,a.house_number].filter(Boolean).join(" ")||r.display_name.split(",")[0];
+   const sub=[a.road&&r.name?a.road:"",a.suburb||a.neighbourhood||"",z?z.n:a.city_district||a.city||""].filter(Boolean).join(", ");
+   if(!SG.items.some(x=>km(x.pt,pt)<.05))SG.items.push({ic:"search",n,sub:sub||"Dirección",pt})});sugRender()}catch(e){}},400);
+ preview(0)}
+function sugRender(){const box=$("sug");if(!SG.items.length){box.innerHTML=`<p class="msg" style="margin:6px 4px">Sin resultados todavía. Escribe un lugar, una dirección o pega coordenadas (-12.12, -77.03).</p>`;box.hidden=false;return}
+ box.innerHTML=SG.items.slice(0,8).map((x,i)=>`<button type="button" role="option" data-sug="${i}">${ico(x.ic)}<span><b>${esc(x.n)}</b><small>${esc(x.sub||"")}</small></span>${rkBadge(zoneOf(x.pt))}</button>`).join("");box.hidden=false}
+function preview(i){const x=SG.items[i];S.prev=x?x.pt:null;drawMap(false);if(x&&useL&&LM)LM.panTo(x.pt)}
+function sugPick(i){const x=SG.items[i],w=SG.w;if(!x)return;$("sug").hidden=true;S.prev=null;
+ if(x.key){const o=OPTS.get(x.key);setP(w,x.key,o)}else setP(w,x.n,pointOpt(x.pt,w==="o"?"Origen":"Destino"));
+ if(w==="d")setAct(null);$(w).blur()}
+/* poner nombre real a los puntos tocados en el mapa */
+function nameIt(w){const p=P[w];if(!p||!/^Punto|^Mi ubic/.test(p.label))return;const pt=p.pt;
+ revName(pt).then(n=>{if(!n||P[w]?.pt!==pt)return;const lab=(p.label.startsWith("Mi ubic")?"Mi ubicación: ":"")+n;P[w].label=lab;$(w).value=lab;PTS[w]=[lab,P[w].opt];
+  if(P.o&&P.d)$("sub").textContent=short(P.o.label)+" → "+short(P.d.label);if(view==="ruta")renderRuta();bottom()})}
+
+/* ---------- buses cerca de un punto ---------- */
+function nearList(pt){const out=[];RB.forEach((r,i)=>{const [j,d]=nearest(r,pt);if(d<=.35)out.push({r,i,d,j})});
+ const seen=new Set();return out.sort((a,b)=>a.d-b.d).filter(x=>{const k=busCode(x.r);if(seen.has(k))return false;seen.add(k);return true})}
+function showNear(){const pt=P.o?.pt||S.me?.pt||(useL&&LM?[LM.getCenter().lat,LM.getCenter().lng]:null);if(!pt){toast("Marca tu origen o activa tu ubicación");return}
+ const L2=nearList(pt);S.near=pt;$("busq").hidden=false;$("fbus").setAttribute("aria-pressed","true");$("bq").value="";
+ $("bres").innerHTML=`<p class="msg" style="margin:0 2px 6px"><b>${L2.length} buses</b> pasan a menos de 350 m de ${P.o?"tu origen":"este punto"}. Toca uno para ver su recorrido.</p>`+L2.slice(0,30).map(x=>`<button type="button" data-bus="${x.i}"><span class="code">${esc(busCode(x.r))}</span><span>${esc(busName(x.r))}<br><span class="small">pasa a ${Math.round(x.d*1000)} m${where(x.r,x.j)?" · "+esc(where(x.r,x.j)):""}</span></span></button>`).join("");drawMap(true)}
+
+/* ---------- mi ubicación en vivo y alerta para bajar ---------- */
+let WID=null;
+function follow(on){if(!navigator.geolocation){toast("Tu navegador no da ubicación");return}
+ if(!on){if(WID!=null)navigator.geolocation.clearWatch(WID);WID=null;S.me=null;$("floc").setAttribute("aria-pressed","false");drawMap(false);return}
+ $("floc").setAttribute("aria-pressed","true");let first=true;toast("Buscando tu ubicación…");
+ WID=navigator.geolocation.watchPosition(p=>{S.me={pt:[p.coords.latitude,p.coords.longitude],acc:p.coords.accuracy};drawMap(false);if(first&&useL&&LM){LM.setView(S.me.pt,16);first=false}checkAlert()},
+  ()=>{toast("No pude obtener tu ubicación");follow(false)},{enableHighAccuracy:true,maximumAge:5000,timeout:20000})}
+let AL=null;
+function startAlert(pt,name){AL={pt,name};if(WID==null)follow(true);try{if(window.Notification&&Notification.permission==="default")Notification.requestPermission()}catch(e){}
+ $("alert").hidden=false;$("alert").querySelector("span").textContent="Te aviso al acercarte a "+name;toast("Alerta activada: mantén la app abierta")}
+function stopAlert(){AL=null;$("alert").hidden=true}
+function checkAlert(){if(!AL||!S.me)return;const d=km(S.me.pt,AL.pt);$("alert").querySelector("span").textContent=`Bajas en ${AL.name} · faltan ${d<1?Math.round(d*1000)+" m":d.toFixed(1)+" km"}`;
+ if(d<.45){navigator.vibrate?.([500,200,500,200,500]);try{if(window.Notification&&Notification.permission==="granted")new Notification("¡Prepárate para bajar!",{body:"Estás llegando a "+AL.name})}catch(e){}toast("¡Prepárate para bajar en "+AL.name+"!");stopAlert()}}
+
 /* ---------- vistas ---------- */
 const VIEWS=["mapa","ruta","consejos"];let view="mapa";
 function show(v){if(!VIEWS.includes(v))v="mapa";view=v;VIEWS.forEach(x=>{$("v-"+x).hidden=x!==v;document.querySelector(`[data-tab="${x}"]`).setAttribute("aria-current",x===v?"page":"false")});
@@ -916,6 +1032,8 @@ const go=v=>{if(location.hash==="#"+v)show(v);else location.hash=v};
 
 /* ---------- dibujo del mapa (calles con Leaflet, o esquemático si no carga) ---------- */
 function shapes(){const sh=[],mk=[],x=cur(),lineOn=x&&x.type==="linea";
+ const zs=S.risk?ZN:(x&&P.o&&P.d?zonesOf(x):P.d?[zoneOf(P.d.pt)].filter(Boolean):[]);
+ zs.forEach(z=>z.g.forEach(r=>sh.push({p:r,c:LC[z.l],w:1.5,o:.7,fill:S.risk?.33:.2})));
  LINES.forEach(l=>l.segs.forEach(s=>sh.push({p:s.map(st=>CO.get(l.id+":"+st)),c:l.c,w:x?3:5,o:x?.3:.8})));
  if(S.bus){sh.push({p:S.bus.p,c:"#e08600",w:6,o:.95});mk.push({p:S.bus.p[0],t:"Inicio "+busCode(S.bus),c:"#e08600"},{p:S.bus.p.at(-1),t:"Fin",c:"#e08600"})}
  if(x&&x.type==="bus"){const [a,b]=x.i<x.j?[x.i,x.j]:[x.j,x.i];sh.push({p:x.r.p,c:"#e08600",w:4,o:.35},{p:x.r.p.slice(a,b+1),c:"#e08600",w:8,o:1});
@@ -924,16 +1042,26 @@ function shapes(){const sh=[],mk=[],x=cur(),lineOn=x&&x.type==="linea";
  if(lineOn){x.legs.forEach(g=>sh.push({p:g.stops.map(st=>CO.get(g.line+":"+st)),c:L[g.line].c,w:9,o:1}));const a=x.legs[0],z=x.legs.at(-1);
   sh.push({p:[P.o.pt,CO.get(a.line+":"+a.stops[0])],c:"#13201c",w:3,d:"4 7"},{p:[CO.get(z.line+":"+z.stops.at(-1)),P.d.pt],c:"#13201c",w:3,d:"4 7"});
   mk.push({p:CO.get(a.line+":"+a.stops[0]),t:"Sube: "+a.stops[0],c:L[a.line].c,s:1},{p:CO.get(z.line+":"+z.stops.at(-1)),t:"Baja: "+z.stops.at(-1),c:L[z.line].c,s:1})}
+ if(S.near)mk.push({p:S.near,t:"Buses cerca",c:"#e08600",s:1});
+ if(AL)mk.push({p:AL.pt,t:"Te aviso aquí",c:"#d63a2f",s:1});
+ if(S.prev)mk.push({p:S.prev,t:"¿Es aquí?",c:"#7a3a9a",s:1});
+ if(S.me)mk.push({p:S.me.pt,t:"Tú",c:"#1a73e8",me:1});
  if(P.o)mk.push({p:P.o.pt,t:"Origen",c:"#ff6f59",big:1});if(P.d)mk.push({p:P.d.pt,t:"Destino",c:"#00463c",big:1});
  return{sh,mk}}
 const LF=window.L;let LM=null,LG=null,useL=false,inited=false;
 function drawMap(fit){if(view!=="mapa")return;if(useL)drawL(fit);else drawS()}
 function drawL(fit){if(!LM)return;LG.clearLayers();const {sh,mk}=shapes();
- sh.forEach(s=>LF.polyline(s.p,{color:s.c,weight:s.w,opacity:s.o??1,dashArray:s.d,interactive:false}).addTo(LG));
+ sh.forEach(s=>(s.fill?LF.polygon(s.p,{color:s.c,weight:s.w,opacity:s.o,fillColor:s.c,fillOpacity:s.fill,interactive:false}):LF.polyline(s.p,{color:s.c,weight:s.w,opacity:s.o??1,dashArray:s.d,interactive:false})).addTo(LG));
+ if(S.me)LF.circle(S.me.pt,{radius:S.me.acc,color:"#1a73e8",weight:1,fillOpacity:.1,interactive:false}).addTo(LG);
+ if(S.near)LF.circle(S.near,{radius:350,color:"#e08600",weight:2,dashArray:"5 6",fillOpacity:.06,interactive:false}).addTo(LG);
  const done=new Set();LINES.forEach(l=>l.segs.flat().forEach(st=>{const n=l.id+":"+st;if(done.has(n))return;done.add(n);
   LF.circleMarker(CO.get(n),{radius:5,color:l.c,weight:3,fillColor:"#fff",fillOpacity:1}).bindTooltip(st+" · "+l.name).on("click",e=>{LF.DomEvent.stopPropagation(e);pick(S.act||"d",st+" — "+l.name)}).addTo(LG)}));
- mk.forEach(m=>LF.circleMarker(m.p,{radius:m.big?11:8,color:"#fff",weight:3,fillColor:m.c,fillOpacity:1}).bindTooltip(m.t,{permanent:!!(m.big||m.s),direction:"top",offset:[0,-10]}).addTo(LG));
- if(fit){const pts=mk.map(m=>m.p);const x=cur();if(x&&x.type==="bus")pts.push(...x.r.p.slice(Math.min(x.i,x.j),Math.max(x.i,x.j)+1));if(S.bus)pts.push(...S.bus.p);
+ mk.forEach(m=>{if(m.big){const w=m.t==="Origen"?"o":"d";
+  LF.marker(m.p,{draggable:true,autoPan:true,icon:LF.divIcon({className:"pinm",html:`<span style="background:${m.c}"></span>`,iconSize:[30,30],iconAnchor:[15,15]})})
+   .bindTooltip(m.t+(P.o&&P.d?"":" · puedes arrastrarlo"),{permanent:true,direction:"top",offset:[0,-14]})
+   .on("dragend",e=>{const ll=e.target.getLatLng(),pt=[ll.lat,ll.lng];setP(w,w==="o"?"Punto en el mapa (origen)":"Punto en el mapa (destino)",pointOpt(pt,w==="o"?"Origen":"Destino"));nameIt(w)}).addTo(LG)}
+  else LF.circleMarker(m.p,{radius:m.me?8:8,color:"#fff",weight:3,fillColor:m.c,fillOpacity:1,interactive:!m.me}).bindTooltip(m.t,{permanent:!!m.s,direction:"top",offset:[0,-10]}).addTo(LG)});
+ if(fit){const pts=mk.map(m=>m.p);const x=cur();if(x&&x.type==="bus")pts.push(...x.r.p.slice(Math.min(x.i,x.j),Math.max(x.i,x.j)+1));if(S.bus)pts.push(...S.bus.p);if(S.near&&!S.bus)pts.push(...[[.004,0],[-.004,0],[0,.004],[0,-.004]].map(d=>[S.near[0]+d[0],S.near[1]+d[1]]));
   if(pts.length>1)LM.fitBounds(pts,{paddingTopLeft:[24,150],paddingBottomRight:[24,170],maxZoom:16});else if(pts.length)LM.setView(pts[0],15)}}
 let MW=0,MH=0,mt=null;
 function drawS(){const el=$("map");MW=el.clientWidth;MH=el.clientHeight;if(!MW)return;const {sh,mk}=shapes();
@@ -941,7 +1069,7 @@ function drawS(){const el=$("map");MW=el.clientWidth;MH=el.clientHeight;if(!MW)r
  if(pts.length>1){B={n:Math.max(...pts.map(p=>p[0])),s:Math.min(...pts.map(p=>p[0])),w:Math.min(...pts.map(p=>p[1])),e:Math.max(...pts.map(p=>p[1]))}}
  const k=Math.min((MW-48)/(((B.e-B.w)||.01)*.978),(MH-330)/((B.n-B.s)||.01));mt={k,cx:(B.e+B.w)/2,cy:(B.n+B.s)/2,oy:(150-170)/2};
  const Pp=c=>[MW/2+(c[1]-mt.cx)*.978*mt.k,MH/2-mt.oy-(c[0]-mt.cy)*mt.k];
- let h=sh.map(s=>`<polyline points="${s.p.map(p=>Pp(p).join(",")).join(" ")}" fill="none" stroke="${s.c}" stroke-width="${s.w}" stroke-opacity="${s.o??1}" ${s.d?`stroke-dasharray="${s.d}"`:""} stroke-linecap="round" stroke-linejoin="round"/>`).join("");
+ let h=sh.map(s=>`<${s.fill?"polygon":"polyline"} points="${s.p.map(p=>Pp(p).join(",")).join(" ")}" fill="${s.fill?s.c:"none"}" fill-opacity="${s.fill||0}" stroke="${s.c}" stroke-width="${s.w}" stroke-opacity="${s.o??1}" ${s.d?`stroke-dasharray="${s.d}"`:""} stroke-linecap="round" stroke-linejoin="round"/>`).join("");
  mk.forEach(m=>{const [x,y]=Pp(m.p);h+=`${m.big?`<circle class="me" cx="${x}" cy="${y}" r="9" fill="${m.c}"/>`:""}<circle cx="${x}" cy="${y}" r="${m.big?9:7}" fill="${m.c}" stroke="#fff" stroke-width="3"/><text x="${x}" y="${y-14}" text-anchor="middle">${esc(m.t)}</text>`});
  $("msvg").innerHTML=h}
 const U=(x,y)=>[mt.cy-(y-MH/2+mt.oy)/mt.k,mt.cx+(x-MW/2)/(.978*mt.k)];
@@ -957,13 +1085,13 @@ function initMap(){if(inited)return;inited=true;
 new ResizeObserver(()=>{if(view!=="mapa")return;if(useL&&LM)LM.invalidateSize();else drawS()}).observe($("map"));
 
 function tapMap(ll){const w=S.act||(!P.o?"o":"d");setP(w,w==="o"?"Punto en el mapa (origen)":"Punto en el mapa (destino)",pointOpt(ll,w==="o"?"Origen":"Destino"));
- if(w==="d"||P.d)setAct(null)}
+ if(w==="d"||P.d)setAct(null);nameIt(w);const z=zoneOf(ll);if(z)toast((w==="o"?"Origen":"Destino")+" en "+z.n+" · riesgo de robo "+LV[z.l].toLowerCase())}
 function pick(w,key){const f=find(key);if(f){setP(w,f[0],f[1]);if(w==="d")setAct(null)}}
 
 /* ubicación y direcciones */
 function locate(){if(!navigator.geolocation){toast("Tu navegador no da ubicación. Toca el mapa.");return}toast("Buscando tu ubicación…");
  navigator.geolocation.getCurrentPosition(p=>{const ll=[p.coords.latitude,p.coords.longitude];if(ll[0]>-11.6||ll[0]<-12.6||ll[1]<-77.3||ll[1]>-76.5){toast("Estás fuera de Lima. Toca el mapa.");return}
-  setP("o","Mi ubicación",pointOpt(ll,"Origen"));toast("Ubicación encontrada (±"+Math.round(p.coords.accuracy)+" m)")},
+  setP("o","Mi ubicación",pointOpt(ll,"Origen"));nameIt("o");toast("Ubicación encontrada (±"+Math.round(p.coords.accuracy)+" m)")},
  ()=>toast("No pude obtener tu ubicación. Toca el mapa."),{enableHighAccuracy:true,timeout:12000})}
 async function address(w){const v=$(w).value.trim();if(!v){setAct(w);$(w).focus();toast("Escribe la dirección y toca la lupa");return}
  const f=find(v);if(f&&!/\d/.test(v)){setP(w,f[0],f[1]);return}
@@ -988,28 +1116,45 @@ function loadLast(){try{const j=JSON.parse(localStorage.getItem("rutalima.last")
 /* ---------- eventos ---------- */
 $("ro").addEventListener("click",e=>{if(!e.target.closest("button"))setAct("o")});
 $("rd").addEventListener("click",e=>{if(!e.target.closest("button"))setAct("d")});
-["o","d"].forEach(w=>{$(w).addEventListener("change",()=>resolve(w));$(w).addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();address(w)}})});
+["o","d"].forEach(w=>{const el=$(w);el.removeAttribute("list");el.setAttribute("autocomplete","off");
+ el.addEventListener("change",()=>{if($("sug").hidden)resolve(w)});
+ el.addEventListener("input",()=>{if(S.act!==w)setAct(w);sugShow(w)});
+ el.addEventListener("focus",()=>{if(S.act!==w)setAct(w);if(el.value&&!(P[w]&&P[w].label===el.value))sugShow(w)});
+ el.addEventListener("blur",()=>setTimeout(()=>{if(!$("sug").contains(document.activeElement)&&document.activeElement!==el){$("sug").hidden=true;if(S.prev){S.prev=null;drawMap(false)}}},250));
+ el.addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();if(!$("sug").hidden&&SG.items.length)sugPick(0);else address(w)}
+  else if(e.key==="ArrowDown"&&!$("sug").hidden){e.preventDefault();$("sug").querySelector("button")?.focus()}else if(e.key==="Escape"){$("sug").hidden=true;S.prev=null;drawMap(false)}})});
+$("sug").addEventListener("pointerdown",e=>{if(e.target.closest("[data-sug]"))e.preventDefault()});
+$("sug").addEventListener("click",e=>{const b=e.target.closest("[data-sug]");if(b)sugPick(+b.dataset.sug)});
+$("sug").addEventListener("mouseover",e=>{const b=e.target.closest("[data-sug]");if(b)preview(+b.dataset.sug)});
+$("sug").addEventListener("focusin",e=>{const b=e.target.closest("[data-sug]");if(b)preview(+b.dataset.sug)});
+$("sug").addEventListener("keydown",e=>{const b=e.target.closest("[data-sug]");if(!b)return;if(e.key==="ArrowDown"){e.preventDefault();b.nextElementSibling?.focus()}else if(e.key==="ArrowUp"){e.preventDefault();(b.previousElementSibling||$(SG.w)).focus()}else if(e.key==="Escape"){$("sug").hidden=true;$(SG.w).focus()}});
+$("fnear").addEventListener("click",showNear);
+$("frisk").addEventListener("click",()=>{S.risk=!S.risk;$("frisk").setAttribute("aria-pressed",S.risk);$("leg").hidden=!S.risk;drawMap(false)});
+$("floc").addEventListener("click",()=>follow(WID==null));
+$("alert").querySelector("button").addEventListener("click",stopAlert);
+$("leg").innerHTML=`<b>Riesgo de robo por distrito</b><div>${LV.map((v,i)=>`<span><i style="background:${LC[i]}"></i>${v}</span>`).join("")}</div><small>Denuncias PNP de robo y hurto por habitante y por km², nov. 2025 – oct. 2026. Comparado entre distritos de Lima y Callao.</small>`;
 $("gps").addEventListener("click",locate);
 document.querySelectorAll("[data-adr]").forEach(b=>b.addEventListener("click",()=>address(b.dataset.adr)));
 $("sw").addEventListener("click",()=>{if(!P.o&&!P.d)return;[P.o,P.d]=[P.d,P.o];["o","d"].forEach(w=>{$(w).value=P[w]?P[w].label:"";PTS[w]=P[w]?[P[w].label,P[w].opt]:null});update()});
-$("fbus").addEventListener("click",()=>{const on=$("busq").hidden;$("busq").hidden=!on;$("fbus").setAttribute("aria-pressed",on);if(on){busList();$("bq").focus()}else{S.bus=null;drawMap(true)}});
-$("bqx").addEventListener("click",()=>{$("busq").hidden=true;$("fbus").setAttribute("aria-pressed","false");S.bus=null;drawMap(true)});
+$("fbus").addEventListener("click",()=>{const on=$("busq").hidden;$("busq").hidden=!on;$("fbus").setAttribute("aria-pressed",on);S.near=null;if(on){busList();$("bq").focus()}else{S.bus=null;drawMap(true)}});
+$("bqx").addEventListener("click",()=>{$("busq").hidden=true;$("fbus").setAttribute("aria-pressed","false");S.bus=null;S.near=null;drawMap(true)});
 $("bq").addEventListener("input",busList);
 $("big").addEventListener("click",()=>{const on=!document.body.classList.contains("big");document.body.classList.toggle("big",on);$("big").setAttribute("aria-pressed",on);try{localStorage.setItem("rutalima.big",on?"1":"")}catch(x){}});
-document.addEventListener("click",e=>{const t=e.target.closest("[data-mode],[data-sort],[data-open],[data-edit],[data-share],[data-inv],[data-bus]");if(!t)return;
+document.addEventListener("click",e=>{const t=e.target.closest("[data-mode],[data-sort],[data-open],[data-edit],[data-share],[data-inv],[data-bus],[data-alert]");if(!t)return;
  if(t.dataset.mode){S.mode=t.dataset.mode;S.open=S.opts[S.mode].length?0:-1;renderRuta()}
  else if(t.dataset.sort){S.sort=+t.dataset.sort;sortOpts();S.open=S.opts[S.mode].length?0:-1;renderRuta()}
  else if(t.dataset.open){const i=+t.dataset.open;S.open=S.open===i?-1:i;renderRuta();if(S.open>=0)requestAnimationFrame(()=>document.querySelectorAll(".opt")[i]?.scrollIntoView({block:"nearest",behavior:"smooth"}))}
  else if(t.dataset.edit!==undefined){setAct("d");go("mapa")}
  else if(t.dataset.share!==undefined){const s=texto(cur());if(navigator.share)navigator.share({text:s}).catch(()=>{});else navigator.clipboard?.writeText(s).then(()=>toast("Ruta copiada para compartir"),()=>toast("No se pudo copiar"))}
  else if(t.dataset.inv!==undefined){[P.o,P.d]=[P.d,P.o];["o","d"].forEach(w=>{$(w).value=P[w].label;PTS[w]=[P[w].label,P[w].opt]});update();toast("Ruta de regreso")}
+ else if(t.dataset.alert){const [la,lo]=t.dataset.alert.split(",").map(Number);startAlert([la,lo],t.dataset.an);go("mapa")}
  else if(t.dataset.bus){S.bus=RB[+t.dataset.bus];drawMap(true);toast("Recorrido "+busCode(S.bus)+(S.bus.f&&S.bus.t?": "+S.bus.f+" → "+S.bus.t:""))}});
 document.addEventListener("change",e=>{if(e.target.id==="h"){S.h=e.target.value;renderRuta()}if(e.target.id==="dia"){S.dia=e.target.value;renderRuta()}});
 document.addEventListener("toggle",e=>{},true);
 
 /* ---------- inicio ---------- */
 try{if(localStorage.getItem("rutalima.big")){document.body.classList.add("big");$("big").setAttribute("aria-pressed","true")}}catch(e){}
-if(loadLast()){setAct(null);update()}else{setAct("o");update()}
+if(loadLast()){setAct(null);update();nameIt("o");nameIt("d")}else{setAct("o");update()}
 show(location.hash.slice(1)||"mapa");
 }
 </script>
